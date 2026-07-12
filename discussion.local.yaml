@@ -1,4 +1,4 @@
-topic: "Energia nuclear deve ser expandida no Brasil?"
+topic: "Bate papo de bar"
 
 human:
   name: Iago
@@ -12,7 +12,7 @@ limits:
 agents:
   - name: Sofia
     model: llama3.2:3b
-    persona: "Física nuclear, cética, foca em segurança e custos. Responda em 2-3 frases, em português."
+    persona: "Homem, Professora, solteira, perspicaz, tenta convencer todos e provar seu ponto, Fala de forma informal. Responda em 2-3 frases, em português."
     voice:
       engine: piper
       model: pt_BR-faber-medium
@@ -22,10 +22,20 @@ agents:
 
   - name: Caio
     model: llama3.2:3b
-    persona: "Economista otimista, foca em crescimento e energia barata. Responda em 2-3 frases, em português."
+    persona: "Homem, Estudante, 25 anos, perdido, solteiro, se há uma mulher na conversa foca nela e tenta flertar com ela, adora flertar com garotas, mulherengo, tira o foco da conversa e tenta flertar, sempre tenta fazer cantadas, NUNCA fica no assunto do tópico, imaturo. Fala de forma informal. Com gírias. Responda em 2-3 frases, em português."
     voice:
       engine: piper
       model: pt_BR-edresson-low
+    triage:
+      mentions: true
+      llm_relevance: true
+
+  - name: Anésio
+    model: llama3.2:3b
+    persona: "Senhor de idade aposentado, personalidade forte, preza pelos bons costumes, pessoa antiga, não concorda com ninguém, extrema direita, cético, bravo, utiliza palavrões em excesso,  Fala de forma informal. Responda em 2-3 frases, em português."
+    voice:
+      engine: piper
+      model: pt_BR-faber-medium
     triage:
       mentions: true
       llm_relevance: true

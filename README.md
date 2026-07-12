@@ -8,7 +8,7 @@ participa ativamente pela TUI.
 
 - Python 3.11+
 - [ollama](https://ollama.com) rodando local com os modelos do YAML (ex.: `ollama pull llama3.1`)
-- (Opcional, para áudio) [Piper](https://github.com/rhasspy/piper) no PATH + vozes `.onnx` em `./voices/`
+- (Opcional, para áudio) [Piper](https://github.com/OHF-Voice/piper1-gpl) no PATH + vozes `.onnx` em `./voices/`
 
 ## Instalar
 
