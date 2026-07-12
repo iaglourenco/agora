@@ -1,0 +1,31 @@
+topic: "Energia nuclear deve ser expandida no Brasil?"
+
+human:
+  name: Iago
+  persona: "Moderador humano, faz perguntas e provoca o debate."
+
+limits:
+  max_posts: 12
+  quiescence_cycles: 3
+  max_concurrent_gen: 2
+
+agents:
+  - name: Sofia
+    model: gemma4:latest
+    persona: "Física nuclear, cética, foca em segurança e custos. Responda em 2-3 frases, em português."
+    voice:
+      engine: piper
+      model: pt_BR-faber-medium
+    triage:
+      mentions: true
+      llm_relevance: true
+
+  - name: Caio
+    model: gemma4:latest
+    persona: "Economista otimista, foca em crescimento e energia barata. Responda em 2-3 frases, em português."
+    voice:
+      engine: piper
+      model: pt_BR-edresson-low
+    triage:
+      mentions: true
+      llm_relevance: true
