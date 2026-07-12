@@ -27,4 +27,14 @@ class AgentThinking:
     active: bool           # True = começou a gerar; False = terminou
 
 
-Event = Post | DiscussionEnded | ErrorEvent | AgentThinking
+@dataclass(frozen=True)
+class SpeakerChosen:
+    """Publicado pelo Director: só o agente nomeado deve responder."""
+    agent_name: str
+    beat: str                       # challenge|concede|ask_question|joke|tell_story|change_subject|support
+    target: str | None = None       # a quem o beat se dirige, se houver
+    new_argument_required: bool = False
+    in_reply_to: int | None = None  # seq do Post que motivou a decisão
+
+
+Event = Post | DiscussionEnded | ErrorEvent | AgentThinking | SpeakerChosen

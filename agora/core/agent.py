@@ -3,8 +3,18 @@ import random
 from collections import deque
 from agora.config import SocialConfig
 from agora.core.bus import EventBus
-from agora.core.events import Post, DiscussionEnded, ErrorEvent, AgentThinking
-from agora.core.triage import should_react
+from agora.core.events import Post, DiscussionEnded, ErrorEvent, AgentThinking, SpeakerChosen
+from agora.core.triage import is_mentioned
+
+BEAT_INSTRUCTIONS = {
+    "challenge": "Conteste o ponto anterior com um contra-argumento.",
+    "concede": "Reconheça que o outro lado tem razão nesse ponto.",
+    "ask_question": "Faça uma pergunta direta a alguém do grupo.",
+    "joke": "Responda com humor, sem perder a linha do debate.",
+    "tell_story": "Conte um causo ou experiência pessoal relacionado.",
+    "change_subject": "Puxe a conversa de volta pro tema principal.",
+    "support": "Concorde e complemente com um exemplo ou argumento novo.",
+}
 
 
 def build_system_prompt(cfg, rules=(), social=None) -> str:
@@ -55,83 +65,102 @@ class Agent:
         bus: EventBus,
         llm,
         seq_counter,
-        max_agent_streak: int = 6,
         speaking_lock=None,
         turn_delay: float = 0.0,
         turn_jitter: float = 0.0,
-        all_agent_names=(),
         rules=(),
         social=None,
+        emotion_store=None,
     ) -> None:
         self._cfg = cfg
         self._id = agent_id
         self._bus = bus
         self._llm = llm
         self._next_seq = seq_counter
-        self._max_streak = max_agent_streak
         # trava compartilhada: só um agente fala por vez (sensação de conversa)
         self._lock = speaking_lock or asyncio.Lock()
         self._turn_delay = turn_delay
         self._turn_jitter = turn_jitter
-        self._all_names = tuple(all_agent_names)
         self._social = social or SocialConfig()
         self._system = build_system_prompt(cfg, rules, self._social)
+        self._emotion = emotion_store
         # memória: últimos N posts da conversa (inclui os do próprio agente)
         self._history: deque[Post] = deque(maxlen=self._social.remember_last)
 
     async def run(self) -> None:
         q = self._bus.subscribe()
-        # posts seguidos de agentes desde a última fala do humano
-        streak = 0
         try:
             while True:
                 ev = await q.get()
                 if isinstance(ev, DiscussionEnded):
                     break
-                if not isinstance(ev, Post):
+
+                if isinstance(ev, Post):
+                    self._history.append(ev)
+                    if ev.author == self._cfg.name:
+                        continue  # não reage ao próprio post
+                    if (self._cfg.triage.mentions and ev.agent_id is None
+                            and is_mentioned(self._cfg.name, ev.content)):
+                        # menção direta do humano: responde na hora, sem Diretor
+                        await self._speak(ev, beat=None, target=None,
+                                         new_argument_required=False)
                     continue
-                self._history.append(ev)
-                # atualiza a rajada com base na autoria deste post
-                if ev.agent_id is None:
-                    streak = 0  # humano falou: zera
-                else:
-                    streak += 1  # mais um post de agente (inclui o próprio)
-                if ev.author == self._cfg.name:
-                    continue  # não reage ao próprio post
-                if not should_react(
-                    self._cfg.name,
-                    self._cfg.triage,
-                    ev,
-                    streak,
-                    self._max_streak,
-                    self._all_names,
-                ):
-                    continue
-                await self._speak(ev)
+
+                if isinstance(ev, SpeakerChosen):
+                    if ev.agent_name != self._cfg.name:
+                        continue
+                    trigger = next(
+                        (p for p in reversed(self._history) if p.seq == ev.in_reply_to),
+                        None,
+                    )
+                    if trigger is None:
+                        trigger = self._history[-1] if self._history else None
+                    if trigger is None:
+                        continue
+                    await self._speak(trigger, beat=ev.beat, target=ev.target,
+                                     new_argument_required=ev.new_argument_required)
         finally:
             self._bus.unsubscribe(q)
 
-    def _build_prompt(self, ev: Post) -> str:
+    def _build_prompt(self, ev: Post, beat: str | None, target: str | None,
+                      new_argument_required: bool) -> str:
         if self._history:
             transcript = "\n".join(f"{p.author}: {p.content}" for p in self._history)
         else:
             transcript = f'{ev.author}: "{ev.content}"'
+
         lines = [
             "Você está num grupo de conversa com outros agentes e um humano.",
             f"Histórico recente da conversa:\n{transcript}",
-            f"Responda à mensagem mais recente, de {ev.author}, de forma "
-            f"breve e em primeira pessoa.",
         ]
-        if random.random() < self._social.ask_questions_probability:
-            lines.append("Nesta resposta, faça uma pergunta a alguém do grupo.")
-        if random.random() < self._social.change_opinion_probability:
+
+        if self._emotion is not None:
+            lines.append(self._emotion.describe(self._cfg.name))
+
+        if beat and beat in BEAT_INSTRUCTIONS:
+            instruction = BEAT_INSTRUCTIONS[beat]
+            if target:
+                instruction += f" (dirija-se a {target})"
+            lines.append(f"Nesta resposta: {instruction}")
+        else:
             lines.append(
-                "Nesta resposta, considere mudar de opinião ou concordar com "
-                "um ponto do lado oposto."
+                f"Responda à mensagem mais recente, de {ev.author}, de forma "
+                f"breve e em primeira pessoa."
             )
+
+        if new_argument_required:
+            own_points = [p.content for p in self._history if p.author == self._cfg.name]
+            if own_points:
+                already = "\n".join(f"- {p}" for p in own_points[-5:])
+                lines.append(
+                    f"Você já disse isto antes nesta conversa:\n{already}\n"
+                    "Traga um argumento ou ângulo novo, não repita."
+                )
+
         return "\n\n".join(lines)
 
-    async def _speak(self, ev: Post) -> None:
+    async def _speak(self, ev: Post, beat: str | None, target: str | None,
+                     new_argument_required: bool) -> None:
         # atraso aleatório: quem fala primeiro varia (não é sempre a mesma ordem)
         if self._turn_jitter:
             await asyncio.sleep(random.uniform(0, self._turn_jitter))
@@ -139,7 +168,7 @@ class Agent:
         async with self._lock:
             await self._bus.publish(AgentThinking(self._cfg.name, True))
             try:
-                prompt = self._build_prompt(ev)
+                prompt = self._build_prompt(ev, beat, target, new_argument_required)
                 text = await self._llm.generate(
                     self._cfg.model, prompt, system=self._system
                 )

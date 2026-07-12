@@ -1,0 +1,114 @@
+import random
+from agora.core.bus import EventBus
+from agora.core.events import Post, DiscussionEnded, ErrorEvent, SpeakerChosen
+from agora.core.triage import any_agent_mentioned
+from agora.core.emotion import EmotionStore
+
+BEATS = (
+    "challenge", "concede", "ask_question", "joke",
+    "tell_story", "change_subject", "support",
+)
+
+
+def build_planner_prompt(history, agents_info) -> str:
+    transcript = ("\n".join(f"{p.author}: {p.content}" for p in history)
+                 or "(sem histórico ainda)")
+    roster = "\n".join(
+        f"- {a['name']}: {a['persona_short']} (humor: {a['mood']})"
+        for a in agents_info
+    )
+    return (
+        "Você é o diretor de uma conversa em grupo. Escolha quem fala a seguir.\n\n"
+        f"Participantes disponíveis:\n{roster}\n\n"
+        f"Histórico recente:\n{transcript}\n\n"
+        f"Beats possíveis: {', '.join(BEATS)}.\n\n"
+        "Responda em JSON com exatamente estes campos:\n"
+        '{"next_speaker": "<nome exato de um participante>", '
+        '"beat": "<um dos beats>", '
+        '"target": "<nome ou null>", '
+        '"new_argument_required": true ou false, '
+        '"emotion_deltas": {"<nome>": {"confidence": <numero>, '
+        '"annoyance": <numero>, "patience": <numero>, "interest": <numero>}}}\n\n'
+        "Prefira variar quem fala (não escolha sempre o mesmo) e prefira beats "
+        "que criem tensão real (challenge, ask_question) em vez de só concordar."
+    )
+
+
+class Director:
+    """Decide quem fala a seguir e o beat da fala, exceto quando o humano
+    menciona um agente diretamente (aí o próprio agente responde direto)."""
+
+    def __init__(self, bus: EventBus, llm, model: str, agent_configs,
+                 emotion_store: EmotionStore, max_agent_streak: int = 6,
+                 remember_last: int = 20) -> None:
+        self._bus = bus
+        self._llm = llm
+        self._model = model
+        self._agents = list(agent_configs)
+        self._names = [a.name for a in self._agents]
+        self._eligible = [a.name for a in self._agents if a.triage.director_eligible]
+        self._emotion = emotion_store
+        self._max_streak = max_agent_streak
+        self._history_len = remember_last
+
+    async def run(self) -> None:
+        q = self._bus.subscribe()
+        streak = 0
+        history: list[Post] = []
+        try:
+            while True:
+                ev = await q.get()
+                if isinstance(ev, DiscussionEnded):
+                    break
+                if not isinstance(ev, Post):
+                    continue
+
+                history.append(ev)
+                if len(history) > self._history_len:
+                    history = history[-self._history_len:]
+
+                if ev.agent_id is None:
+                    streak = 0
+                else:
+                    streak += 1
+
+                if ev.agent_id is None and any_agent_mentioned(self._names, ev.content):
+                    continue  # menção direta do humano: o próprio agente responde
+
+                if not self._eligible or streak >= self._max_streak:
+                    continue  # ninguém elegível ou rajada esgotada: espera o humano
+
+                await self._plan_and_dispatch(ev, history)
+        finally:
+            self._bus.unsubscribe(q)
+
+    async def _plan_and_dispatch(self, ev: Post, history: list[Post]) -> None:
+        agents_info = [
+            {"name": a.name, "persona_short": a.persona[:80],
+             "mood": self._emotion.describe(a.name)}
+            for a in self._agents if a.name in self._eligible
+        ]
+        prompt = build_planner_prompt(history, agents_info)
+
+        try:
+            plan = await self._llm.generate_json(self._model, prompt)
+            next_speaker = plan["next_speaker"]
+            if next_speaker not in self._eligible:
+                raise ValueError(f"next_speaker inválido: {next_speaker!r}")
+            beat = plan.get("beat") if plan.get("beat") in BEATS else "support"
+            target = plan.get("target") or None
+            new_arg = bool(plan.get("new_argument_required", False))
+            deltas = plan.get("emotion_deltas") or {}
+        except Exception as e:
+            await self._bus.publish(ErrorEvent(source="director", message=str(e)))
+            next_speaker = random.choice(self._eligible)
+            beat, target, new_arg, deltas = "support", None, False, {}
+
+        self._emotion.decay_all()
+        if deltas:
+            self._emotion.apply_deltas(deltas)
+
+        await self._bus.publish(SpeakerChosen(
+            agent_name=next_speaker, beat=beat, target=target,
+            new_argument_required=new_arg, in_reply_to=ev.seq,
+        ))

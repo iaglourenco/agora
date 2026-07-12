@@ -1,3 +1,4 @@
+import json
 import httpx
 
 
@@ -16,13 +17,15 @@ class OllamaClient:
         r.raise_for_status()
         return r.json().get("response", "")
 
-    async def is_relevant(self, model: str, question: str) -> bool:
-        prompt = (
-            f"{question}\n\n"
-            "Responda APENAS com SIM ou NÃO: você tem algo relevante a acrescentar?"
-        )
-        out = (await self.generate(model, prompt)).strip().lower()
-        return out.startswith("s")
+    async def generate_json(self, model: str, prompt: str,
+                            system: str | None = None) -> dict:
+        payload = {"model": model, "prompt": prompt, "stream": False, "format": "json"}
+        if system:
+            payload["system"] = system
+        r = await self._client.post("/api/generate", json=payload)
+        r.raise_for_status()
+        text = r.json().get("response", "")
+        return json.loads(text)
 
     async def health(self) -> bool:
         try:

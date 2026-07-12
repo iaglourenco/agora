@@ -6,6 +6,8 @@ limits:
   max_posts: 60
   quiescence_cycles: 3
   max_concurrent_gen: 3
+director:
+  model: llama3.2:3b
 agents:
   - name: Sofia
     model: llama3.1
@@ -15,7 +17,7 @@ agents:
       model: pt_BR-faber-medium
     triage:
       mentions: true
-      llm_relevance: true
+      director_eligible: true
   - name: Caio
     model: llama3.1
     persona: "Economista otimista, foca em crescimento e energia barata."
@@ -24,4 +26,4 @@ agents:
       model: pt_BR-edresson-low
     triage:
       mentions: true
-      llm_relevance: true
+      director_eligible: true

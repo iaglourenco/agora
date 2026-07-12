@@ -14,8 +14,8 @@ class VoiceConfig:
 
 @dataclass
 class TriageConfig:
-    mentions: bool
-    llm_relevance: bool
+    mentions: bool             # responde direto quando o humano menciona pelo nome
+    director_eligible: bool    # participa do pool que o Diretor pode escolher
 
 
 @dataclass
@@ -55,9 +55,12 @@ class SocialConfig:
     remember_last: int = 10            # quantos posts recentes o agente guarda de memória
     avoid_repeating_self: bool = False
     acknowledge_previous_arguments: bool = False
-    ask_questions_probability: float = 0.0    # chance de puxar pergunta no turno
-    change_opinion_probability: float = 0.0   # chance de ceder/mudar de opinião no turno
     concede_good_points: bool = False
+
+
+@dataclass
+class DirectorConfig:
+    model: str = "llama3.2:3b"  # modelo que decide quem fala + beat a cada turno
 
 
 @dataclass
@@ -68,6 +71,7 @@ class DiscussionConfig:
     agents: list[AgentConfig]
     rules: list[str] = field(default_factory=list)
     social: SocialConfig = field(default_factory=SocialConfig)
+    director: DirectorConfig = field(default_factory=DirectorConfig)
 
 
 def _require(d: dict, key: str, ctx: str):
@@ -118,12 +122,11 @@ def load_config(path: str) -> DiscussionConfig:
         avoid_repeating_self=bool(social_raw.get("avoid_repeating_self", False)),
         acknowledge_previous_arguments=bool(
             social_raw.get("acknowledge_previous_arguments", False)),
-        ask_questions_probability=float(
-            social_raw.get("ask_questions_probability", 0.0)),
-        change_opinion_probability=float(
-            social_raw.get("change_opinion_probability", 0.0)),
         concede_good_points=bool(social_raw.get("concede_good_points", False)),
     )
+
+    director_raw = raw.get("director") or {}
+    director = DirectorConfig(model=director_raw.get("model", "llama3.2:3b"))
 
     agents_raw = raw.get("agents") or []
     if not isinstance(agents_raw, list) or not agents_raw:
@@ -146,7 +149,9 @@ def load_config(path: str) -> DiscussionConfig:
                 ),
                 triage=TriageConfig(
                     mentions=bool(triage_raw.get("mentions", True)),
-                    llm_relevance=bool(triage_raw.get("llm_relevance", True)),
+                    director_eligible=bool(
+                        triage_raw.get("director_eligible",
+                                      triage_raw.get("llm_relevance", True))),
                 ),
                 debate_style=DebateStyle(
                     goals=_str_list(style_raw, "goals"),
@@ -156,4 +161,5 @@ def load_config(path: str) -> DiscussionConfig:
         )
 
     return DiscussionConfig(topic=topic, human=human, limits=limits,
-                            agents=agents, rules=rules, social=social)
+                            agents=agents, rules=rules, social=social,
+                            director=director)

@@ -27,9 +27,10 @@ social:
   remember_last: 20
   avoid_repeating_self: true
   acknowledge_previous_arguments: true
-  ask_questions_probability: 0.35
-  change_opinion_probability: 0.10
   concede_good_points: true
+
+director:
+  model: llama3.2:3b
 
 agents:
 
@@ -58,7 +59,7 @@ agents:
 
     triage:
       mentions: true
-      llm_relevance: true
+      director_eligible: true
 
   - name: Caio
     model: llama3.2:3b
@@ -85,7 +86,7 @@ agents:
 
     triage:
       mentions: true
-      llm_relevance: true
+      director_eligible: true
 
   - name: Seu Osvaldo
     model: qwen2.5:7b
@@ -112,4 +113,4 @@ agents:
 
     triage:
       mentions: true
-      llm_relevance: true
+      director_eligible: true
