@@ -17,7 +17,9 @@ injetar mensagens e encerrar. Toda a discussão é persistida em SQLite e é ret
 - **100% local**: LLM via ollama, TTS via Piper. Sem rede externa.
 - Cada agente com **voz própria** (TTS), áudio tocado em ordem enquanto o texto aparece
   em tempo real.
-- Controle humano: pausar, injetar, encerrar; redes de segurança contra loop infinito.
+- **Humano como participante ativo**: o usuário conversa no fórum como mais um membro;
+  seus posts entram no bus e os agentes reagem/mencionam/respondem a ele.
+- Controle humano: pausar, encerrar; redes de segurança contra loop infinito.
 - Persistência completa e retomável.
 
 ## Não-objetivos (YAGNI)
@@ -107,6 +109,10 @@ agora/
 ```yaml
 topic: "Energia nuclear deve ser expandida no Brasil?"
 
+human:
+  name: Iago            # nome exibido; agentes podem mencionar/responder
+  persona: "Moderador humano, faz perguntas e provoca o debate."  # opcional, ajuda os agentes
+
 limits:
   max_posts: 60          # teto duro de posts na sessão
   quiescence_cycles: 3   # encerra após N ciclos sem ninguém postar
@@ -139,7 +145,8 @@ agents:
 ```sql
 sessions(id, topic, created_at, ended_at, status)
 agents(id, session_id, name, persona, model, voice_engine, voice_model)
-posts(id, session_id, agent_id, content, created_at, in_reply_to)
+posts(id, session_id, agent_id, author_name, content, created_at, in_reply_to)
+  -- agent_id NULL = post do humano; author_name sempre preenchido para exibição
 events(id, session_id, type, payload_json, created_at)  -- trilha completa, retomável
 ```
 
@@ -157,10 +164,15 @@ events(id, session_id, type, payload_json, created_at)  -- trilha completa, reto
 ## Controle do usuário (TUI)
 
 - Acompanhar a thread ao vivo com identificação por agente.
+- **Participar ativamente**: caixa de input sempre disponível; ao enviar, o texto vira um
+  `Post` do humano no bus e os agentes o processam na triagem (podem mencionar/responder).
 - Pausar / retomar a discussão.
-- Injetar mensagem como participante humano (vira um `Post` no bus).
 - Encerrar manualmente a qualquer momento.
 - Mute / skip de áudio.
+
+O humano é modelado como um participante do bus (autor especial, sem geração por LLM e
+sem TTS por padrão). Menção ao humano pelo nome dispara a triagem por menção dos agentes,
+igual a qualquer participante.
 
 ## Tratamento de erros
 
