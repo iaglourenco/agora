@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: agora
+Version: 0.1.0
+Summary: Discussão multiagente local, event-driven, com TTS por voz.
+Requires-Python: >=3.11
+Requires-Dist: textual>=0.60
+Requires-Dist: httpx>=0.27
+Requires-Dist: pyyaml>=6.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.23; extra == "dev"
