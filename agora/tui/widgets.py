@@ -5,8 +5,14 @@ from agora.core.events import Post
 # paleta reservada a agentes; evita vermelho/amarelo/verde/branco (usados
 # para erro, encerramento, aviso e humano, respectivamente)
 _PALETTE = [
-    "bright_cyan", "bright_magenta", "bright_blue", "orange3",
-    "turquoise2", "plum2", "deep_sky_blue1", "hot_pink",
+    "bright_cyan",
+    "bright_magenta",
+    "bright_blue",
+    "orange3",
+    "turquoise2",
+    "plum2",
+    "deep_sky_blue1",
+    "hot_pink",
 ]
 
 
@@ -33,7 +39,7 @@ def format_post(post: Post) -> Text:
 
 
 def format_thinking(author: str) -> Text:
-    return Text(f"… {author} está pensando", style="dim italic")
+    return Text(f"… {author} está digitando", style="dim italic")
 
 
 def format_error(source: str, message: str) -> Text:
