@@ -1,13 +1,31 @@
 import random
 from agora.core.bus import EventBus
 from agora.core.events import Post, DiscussionEnded, ErrorEvent, SpeakerChosen
-from agora.core.triage import any_agent_mentioned
+from agora.core.triage import is_mentioned
 from agora.core.emotion import EmotionStore
 
 BEATS = (
     "challenge", "concede", "ask_question", "joke",
     "tell_story", "change_subject", "support",
 )
+
+# frases curtas que pausam o Diretor de verdade (sem depender do LLM
+# interpretar corretamente um pedido de silêncio, o que se mostrou pouco
+# confiável na prática)
+_STOP_STEMS = (
+    "parem", "pare", "para", "chega", "silêncio", "silencio", "calma",
+    "quieto", "quietos", "cala a boca", "ninguém fala", "ninguem fala",
+    "vocês não estão me escutando", "voces nao estao me escutando",
+    "eu quero falar", "deixa eu falar",
+)
+
+
+def _is_stop_command(text: str) -> bool:
+    normalized = text.strip().lower().rstrip("!.?,;: ")
+    if not normalized or len(normalized.split()) > 6:
+        return False  # frase longa: não trata como comando de silêncio
+    return any(normalized == stem or normalized.startswith(stem + " ")
+              for stem in _STOP_STEMS)
 
 
 def build_planner_prompt(history, agents_info) -> str:
@@ -38,8 +56,16 @@ def build_planner_prompt(history, agents_info) -> str:
 
 
 class Director:
-    """Decide quem fala a seguir e o beat da fala, exceto quando o humano
-    menciona um agente diretamente (aí o próprio agente responde direto)."""
+    """Decide quem fala a seguir e o beat da fala.
+
+    Casos especiais que NÃO passam pelo planejador (mais rápidos e
+    determinísticos):
+    - o humano menciona um agente diretamente -> o próprio agente responde;
+    - a conversa está "focada" num agente (mencionado antes, sem trocar de
+      alvo) -> mensagens seguintes sem menção continuam indo só pra ele;
+    - o humano manda uma frase de parar (ex.: "parem") -> ninguém é
+      despachado nesta rodada.
+    """
 
     def __init__(self, bus: EventBus, llm, model: str, agent_configs,
                  emotion_store: EmotionStore, max_agent_streak: int = 6,
@@ -60,6 +86,7 @@ class Director:
         self._queue = q
         streak = 0
         history: list[Post] = []
+        focus: str | None = None  # agente em conversa 1:1 com o humano, se houver
         try:
             while True:
                 ev = await q.get()
@@ -74,14 +101,28 @@ class Director:
 
                 if ev.agent_id is None:
                     streak = 0
+
+                    if _is_stop_command(ev.content):
+                        continue  # pedido de silêncio: não despacha ninguém
+
+                    mentioned = [n for n in self._eligible if is_mentioned(n, ev.content)]
+                    if len(mentioned) == 1:
+                        focus = mentioned[0]
+                        continue  # o próprio agente responde (fast-path)
+                    if len(mentioned) > 1:
+                        focus = None  # mencionou vários: abre pro grupo de novo
+                        continue  # cada mencionado responde (fast-path)
+
+                    if focus is not None:
+                        # sem menção, mas ainda em papo focado: só quem está
+                        # em foco responde, sem gastar o planejador
+                        await self._bus.publish(SpeakerChosen(
+                            agent_name=focus, directed=True, in_reply_to=ev.seq))
+                        continue
                 else:
                     streak += 1
-
-                if ev.agent_id is None and any_agent_mentioned(self._names, ev.content):
-                    continue  # menção direta do humano: o próprio agente responde
-
-                if ev.directed:
-                    continue  # foi resposta direta a menção: não vira cascata
+                    if ev.directed:
+                        continue  # foi resposta focada/direta: não vira cascata
 
                 if not self._eligible or streak >= self._max_streak:
                     continue  # ninguém elegível ou rajada esgotada: espera o humano

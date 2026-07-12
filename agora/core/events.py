@@ -32,10 +32,11 @@ class AgentThinking:
 class SpeakerChosen:
     """Publicado pelo Director: só o agente nomeado deve responder."""
     agent_name: str
-    beat: str                       # challenge|concede|ask_question|joke|tell_story|change_subject|support
+    beat: str | None = None         # challenge|concede|ask_question|joke|tell_story|change_subject|support|None
     target: str | None = None       # a quem o beat se dirige, se houver
     new_argument_required: bool = False
     in_reply_to: int | None = None  # seq do Post que motivou a decisão
+    directed: bool = False          # resposta focada (não deve virar cascata)
 
 
 Event = Post | DiscussionEnded | ErrorEvent | AgentThinking | SpeakerChosen

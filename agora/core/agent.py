@@ -145,7 +145,8 @@ class Agent:
                     if trigger is None:
                         continue
                     await self._speak(trigger, beat=ev.beat, target=ev.target,
-                                     new_argument_required=ev.new_argument_required)
+                                     new_argument_required=ev.new_argument_required,
+                                     directed=ev.directed)
         finally:
             self._bus.unsubscribe(q)
 
