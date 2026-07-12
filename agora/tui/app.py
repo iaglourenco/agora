@@ -30,7 +30,11 @@ class AgoraApp(App):
     async def on_mount(self) -> None:
         self.title = "Ágora"
         self.sub_title = self._cfg.topic
+        # assina o bus ANTES de qualquer publish, senão o tópico some do log
+        self._queue = self._bus.subscribe()
         self._consumer = asyncio.create_task(self.consume_bus())
+        # lança o tópico como primeiro post (dispara a discussão)
+        await self._session.post_human(self._cfg.topic)
 
     async def on_input_submitted(self, event: Input.Submitted) -> None:
         text = event.value.strip()
@@ -39,7 +43,7 @@ class AgoraApp(App):
             await self._session.post_human(text)
 
     async def consume_bus(self) -> None:
-        q = self._bus.subscribe()
+        q = self._queue
         log = self.query_one("#thread", RichLog)
         while True:
             ev = await q.get()

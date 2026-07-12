@@ -5,7 +5,7 @@ human:
   persona: "Moderador humano, faz perguntas e provoca o debate."
 
 limits:
-  max_posts: 12
+  max_posts: 500
   quiescence_cycles: 3
   max_concurrent_gen: 2
 

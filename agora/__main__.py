@@ -55,12 +55,12 @@ async def run_discussion(config_path: str, db_path: str = "agora.db") -> None:
 
     tasks = [asyncio.create_task(a.run()) for a in agents]
     tasks.append(asyncio.create_task(session.monitor()))
-    tasks.append(asyncio.create_task(session.watch_quiescence()))
+    # Sem watch_quiescence na TUI: há um humano presente; ele encerra (Ctrl+C).
+    # Quiescence/teto são para execução autônoma/headless.
     tasks.append(asyncio.create_task(player.run()))
 
     app = AgoraApp(cfg, bus, session, player=player)
-    # publica o tópico inicial como primeiro post (humano/sistema)
-    await session.post_human(cfg.topic)
+    # o tópico inicial é postado pela própria TUI em on_mount (após assinar o bus)
     try:
         await app.run_async()
     finally:
