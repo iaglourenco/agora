@@ -5,6 +5,28 @@ from agora.core.events import Post, DiscussionEnded, ErrorEvent, AgentThinking
 from agora.core.triage import should_react
 
 
+def build_system_prompt(cfg, rules=()) -> str:
+    """Combina persona + debate_style (do AgentConfig) + regras globais do
+    debate num único system prompt."""
+    parts = [cfg.persona]
+
+    style = cfg.debate_style
+    if style.goals:
+        goals = "\n".join(f"- {g}" for g in style.goals)
+        parts.append(f"Seus objetivos no debate:\n{goals}")
+    if style.weaknesses:
+        weaknesses = "\n".join(f"- {w}" for w in style.weaknesses)
+        parts.append(
+            f"Seus pontos fracos (podem aparecer na sua fala):\n{weaknesses}"
+        )
+
+    if rules:
+        rules_text = "\n".join(f"- {r}" for r in rules)
+        parts.append(f"Regras do debate:\n{rules_text}")
+
+    return "\n\n".join(parts)
+
+
 class Agent:
     def __init__(
         self,
@@ -18,6 +40,7 @@ class Agent:
         turn_delay: float = 0.0,
         turn_jitter: float = 0.0,
         all_agent_names=(),
+        rules=(),
     ) -> None:
         self._cfg = cfg
         self._id = agent_id
@@ -30,6 +53,7 @@ class Agent:
         self._turn_delay = turn_delay
         self._turn_jitter = turn_jitter
         self._all_names = tuple(all_agent_names)
+        self._system = build_system_prompt(cfg, rules)
 
     async def run(self) -> None:
         q = self._bus.subscribe()
@@ -76,7 +100,7 @@ class Agent:
                     f"Responda de forma breve e em primeira pessoa."
                 )
                 text = await self._llm.generate(
-                    self._cfg.model, prompt, system=self._cfg.persona
+                    self._cfg.model, prompt, system=self._system
                 )
                 await self._bus.publish(
                     Post(

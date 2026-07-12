@@ -1,13 +1,14 @@
 import asyncio
-from agora.core.agent import Agent
+from agora.core.agent import Agent, build_system_prompt
 from agora.core.bus import EventBus
 from agora.core.events import Post, DiscussionEnded
-from agora.config import AgentConfig, VoiceConfig, TriageConfig
+from agora.config import AgentConfig, VoiceConfig, TriageConfig, DebateStyle
 
 
-def agent_cfg(name="Sofia"):
+def agent_cfg(name="Sofia", debate_style=None):
     return AgentConfig(name, "llama3.1", "Você é cética.",
-                       VoiceConfig("piper", "v"), TriageConfig(True, True))
+                       VoiceConfig("piper", "v"), TriageConfig(True, True),
+                       debate_style=debate_style or DebateStyle())
 
 
 class FakeLLM:
@@ -80,3 +81,48 @@ async def test_agent_ignores_own_post():
         if isinstance(ev, Post) and ev.author == "Sofia":
             sofia_posts += 1
     assert sofia_posts == 1
+
+
+def test_build_system_prompt_persona_only():
+    cfg = agent_cfg()
+    assert build_system_prompt(cfg) == "Você é cética."
+
+
+def test_build_system_prompt_includes_goals_weaknesses_and_rules():
+    style = DebateStyle(goals=["Pedir números."], weaknesses=["Soa arrogante."])
+    cfg = agent_cfg(debate_style=style)
+    prompt = build_system_prompt(cfg, rules=["Debata ideias, não pessoas."])
+    assert "Você é cética." in prompt
+    assert "Seus objetivos no debate:" in prompt
+    assert "- Pedir números." in prompt
+    assert "Seus pontos fracos" in prompt
+    assert "- Soa arrogante." in prompt
+    assert "Regras do debate:" in prompt
+    assert "- Debata ideias, não pessoas." in prompt
+
+
+async def test_agent_uses_combined_system_prompt():
+    captured = {}
+
+    class CapturingLLM:
+        async def generate(self, model, prompt, system=None):
+            captured["system"] = system
+            return "ok"
+
+    style = DebateStyle(goals=["Questionar afirmações."])
+    cfg = agent_cfg(debate_style=style)
+    bus = EventBus()
+    agent = Agent(cfg, agent_id=1, bus=bus, llm=CapturingLLM(),
+                 seq_counter=seq_from(), rules=["Seja educado."])
+    task = asyncio.create_task(agent.run())
+    await asyncio.sleep(0)
+
+    await bus.publish(Post(author="Iago", content="@Sofia oi",
+                           agent_id=None, seq=0))
+    await asyncio.sleep(0.1)
+    await bus.publish(DiscussionEnded(reason="manual"))
+    await asyncio.wait_for(task, timeout=2)
+
+    assert "Você é cética." in captured["system"]
+    assert "Questionar afirmações." in captured["system"]
+    assert "Seja educado." in captured["system"]

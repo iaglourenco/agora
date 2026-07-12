@@ -58,3 +58,35 @@ def test_human_persona_optional(tmp_path):
     text = VALID.replace('  persona: "Moderador humano."\n', "")
     cfg = load_config(write(tmp_path, text))
     assert cfg.human.persona is None
+
+
+def test_rules_and_debate_style_parsed(tmp_path):
+    text = VALID + """
+rules:
+  - Debata ideias, não pessoas.
+  - Evite repetir argumentos já apresentados.
+"""
+    text = text.replace(
+        "    triage:\n      mentions: true\n      llm_relevance: true\n",
+        "    debate_style:\n"
+        "      goals:\n"
+        "        - Questionar afirmações sem evidências.\n"
+        "      weaknesses:\n"
+        "        - Às vezes soa arrogante.\n"
+        "    triage:\n      mentions: true\n      llm_relevance: true\n",
+    )
+    cfg = load_config(write(tmp_path, text))
+    assert cfg.rules == [
+        "Debata ideias, não pessoas.",
+        "Evite repetir argumentos já apresentados.",
+    ]
+    style = cfg.agents[0].debate_style
+    assert style.goals == ["Questionar afirmações sem evidências."]
+    assert style.weaknesses == ["Às vezes soa arrogante."]
+
+
+def test_rules_and_debate_style_default_empty(tmp_path):
+    cfg = load_config(write(tmp_path, VALID))
+    assert cfg.rules == []
+    assert cfg.agents[0].debate_style.goals == []
+    assert cfg.agents[0].debate_style.weaknesses == []

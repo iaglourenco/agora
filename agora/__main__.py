@@ -76,7 +76,8 @@ async def run_discussion(config_path: str, db_path: str = "agora.db") -> None:
               speaking_lock=speaking_lock,
               turn_delay=cfg.limits.turn_delay_seconds,
               turn_jitter=cfg.limits.turn_jitter_seconds,
-              all_agent_names=all_names)
+              all_agent_names=all_names,
+              rules=cfg.rules)
         for a in cfg.agents
     ]
 
