@@ -8,6 +8,7 @@ class Post:
     agent_id: int | None   # None => post do humano
     seq: int
     in_reply_to: int | None = None
+    directed: bool = False  # resposta direta a menção (não deve virar cascata)
 
 
 @dataclass(frozen=True)

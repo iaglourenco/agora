@@ -126,9 +126,11 @@ class Agent:
                         continue  # não reage ao próprio post
                     if (self._cfg.triage.mentions and ev.agent_id is None
                             and is_mentioned(self._cfg.name, ev.content)):
-                        # menção direta do humano: responde na hora, sem Diretor
+                        # menção direta do humano: responde na hora, sem Diretor.
+                        # directed=True: o Diretor não deve transformar isso
+                        # numa cascata de outros agentes respondendo também.
                         await self._speak(ev, beat=None, target=None,
-                                         new_argument_required=False)
+                                         new_argument_required=False, directed=True)
                     continue
 
                 if isinstance(ev, SpeakerChosen):
@@ -165,7 +167,10 @@ class Agent:
 
         lines.append(
             f"Agora responda a {ev.author}, de forma breve, só com a sua fala "
-            "(sem escrever seu nome antes, sem aspas)."
+            "(sem escrever seu nome antes, sem aspas). Responda diretamente ao "
+            f"que {ev.author} disse ou perguntou agora — o assunto da conversa "
+            "pode mudar a qualquer momento, e se mudou, siga o assunto novo "
+            "mesmo que fuja dos seus objetivos de debate ou do tema anterior."
         )
 
         if beat and beat in BEAT_INSTRUCTIONS:
@@ -194,7 +199,7 @@ class Agent:
         return text
 
     async def _speak(self, ev: Post, beat: str | None, target: str | None,
-                     new_argument_required: bool) -> None:
+                     new_argument_required: bool, directed: bool = False) -> None:
         # atraso aleatório: quem fala primeiro varia (não é sempre a mesma ordem)
         if self._turn_jitter:
             await asyncio.sleep(random.uniform(0, self._turn_jitter))
@@ -214,6 +219,7 @@ class Agent:
                         agent_id=self._id,
                         seq=self._next_seq(),
                         in_reply_to=ev.seq,
+                        directed=directed,
                     )
                 )
             except Exception as e:

@@ -57,6 +57,7 @@ class Director:
 
     async def run(self) -> None:
         q = self._bus.subscribe()
+        self._queue = q
         streak = 0
         history: list[Post] = []
         try:
@@ -78,6 +79,9 @@ class Director:
 
                 if ev.agent_id is None and any_agent_mentioned(self._names, ev.content):
                     continue  # menção direta do humano: o próprio agente responde
+
+                if ev.directed:
+                    continue  # foi resposta direta a menção: não vira cascata
 
                 if not self._eligible or streak >= self._max_streak:
                     continue  # ninguém elegível ou rajada esgotada: espera o humano
@@ -111,6 +115,12 @@ class Director:
             await self._bus.publish(ErrorEvent(source="director", message=str(e)))
             next_speaker = random.choice(self._eligible)
             beat, target, new_arg, deltas = "support", None, False, {}
+
+        # a chamada acima leva ~1s; se chegou evento novo enquanto isso (ex.:
+        # o humano mudou de assunto ou mencionou alguém), essa decisão já
+        # nasceu obsoleta — descarta e deixa o evento novo ser processado
+        if not self._queue.empty():
+            return
 
         # nunca deixa o mesmo falar duas vezes seguidas se houver outra opção:
         # turnos consecutivos do mesmo agente pioram a confusão de identidade

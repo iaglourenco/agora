@@ -93,7 +93,8 @@ def load_config(path: str) -> DiscussionConfig:
     if not isinstance(raw, dict):
         raise ConfigError("YAML raiz deve ser um mapeamento")
 
-    topic = _require(raw, "topic", "")
+    # topic é opcional: se ausente, o humano digita o assunto na hora, na TUI
+    topic = str(raw.get("topic") or "")
 
     human_raw = raw.get("human") or {}
     human = HumanConfig(

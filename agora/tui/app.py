@@ -46,10 +46,12 @@ class AgoraApp(App):
 
     async def on_mount(self) -> None:
         self.title = "Ágora"
-        self.sub_title = self._cfg.topic
+        self.sub_title = self._cfg.topic or "(digite o assunto na primeira mensagem)"
         self._attach_engine(self._initial_engine)
-        # lança o tópico como primeiro post (dispara a discussão)
-        await self._session.post_human(self._cfg.topic)
+        # se o YAML define um tópico fixo, lança ele como primeiro post;
+        # senão espera o humano digitar o assunto na caixa de entrada
+        if self._cfg.topic:
+            await self._session.post_human(self._cfg.topic)
 
     async def on_input_submitted(self, event: Input.Submitted) -> None:
         text = event.value.strip()
@@ -95,10 +97,12 @@ class AgoraApp(App):
         log = self.query_one("#thread", RichLog)
         log.clear()
         self._posts.clear()
-        log.write(format_notice("nova sessão iniciada"))
+        log.write(format_notice(
+            "nova sessão iniciada — digite o novo assunto na caixa de entrada"))
 
         self._attach_engine(self._build_engine())
-        await self._session.post_human(self._cfg.topic)
+        if self._cfg.topic:
+            await self._session.post_human(self._cfg.topic)
 
     def action_toggle_mute(self) -> None:
         if self._player is not None:
