@@ -1,8 +1,11 @@
 import asyncio
+from datetime import datetime
 from textual.app import App, ComposeResult
 from textual.widgets import Header, Footer, Input, RichLog
 from agora.core.events import Post, DiscussionEnded, ErrorEvent, AgentThinking
-from agora.tui.widgets import format_post
+from agora.tui.widgets import (
+    format_post, format_thinking, format_error, format_ended, format_notice,
+)
 
 
 class AgoraApp(App):
@@ -11,6 +14,7 @@ class AgoraApp(App):
         ("ctrl+c", "quit_discussion", "Sair"),
         ("ctrl+m", "toggle_mute", "Mute"),
         ("ctrl+s", "skip_audio", "Skip"),
+        ("ctrl+e", "export_transcript", "Exportar"),
     ]
 
     def __init__(self, cfg, bus, session, player=None) -> None:
@@ -20,6 +24,7 @@ class AgoraApp(App):
         self._session = session
         self._player = player
         self._consumer = None
+        self._posts: list[Post] = []
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -48,14 +53,16 @@ class AgoraApp(App):
         while True:
             ev = await q.get()
             if isinstance(ev, Post):
+                self._posts.append(ev)
                 log.write(format_post(ev))
+                log.write("")  # respiro entre falas, separa cada participante
             elif isinstance(ev, AgentThinking):
                 if ev.active:
-                    log.write(f"… {ev.author} está pensando")
+                    log.write(format_thinking(ev.author))
             elif isinstance(ev, ErrorEvent):
-                log.write(f"[erro:{ev.source}] {ev.message}")
+                log.write(format_error(ev.source, ev.message))
             elif isinstance(ev, DiscussionEnded):
-                log.write(f"— discussão encerrada ({ev.reason}) —")
+                log.write(format_ended(ev.reason))
                 self.exit()
                 break
 
@@ -69,3 +76,16 @@ class AgoraApp(App):
     def action_skip_audio(self) -> None:
         if self._player is not None:
             self._player.skip()
+
+    def action_export_transcript(self) -> None:
+        log = self.query_one("#thread", RichLog)
+        path = f"agora_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"# Ágora — {self._cfg.topic}\n\n")
+                for p in self._posts:
+                    f.write(f"**{p.author}:** {p.content}\n\n")
+        except OSError as e:
+            log.write(format_error("export", str(e)))
+            return
+        log.write(format_notice(f"conversa exportada para {path}"))
