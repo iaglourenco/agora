@@ -48,9 +48,12 @@ async def run_discussion(config_path: str, db_path: str = "agora.db") -> None:
     engine, player = build_tts(cfg)
     session = Session(cfg, bus, store, sid, player=player)
 
+    speaking_lock = asyncio.Lock()  # compartilhado: um agente fala por vez
     agents = [
         Agent(a, store.agent_id_for(a.name), bus, llm, session.next_seq,
-              max_agent_streak=cfg.limits.max_agent_streak)
+              max_agent_streak=cfg.limits.max_agent_streak,
+              speaking_lock=speaking_lock,
+              turn_delay=cfg.limits.turn_delay_seconds)
         for a in cfg.agents
     ]
 
