@@ -39,7 +39,8 @@ class Limits:
     quiescence_cycles: int
     max_concurrent_gen: int
     max_agent_streak: int = 6      # posts seguidos de agentes até esperarem o humano
-    turn_delay_seconds: float = 1.0  # pausa entre falas (ritmo de conversa)
+    turn_delay_seconds: float = 1.0    # pausa entre falas (ritmo de conversa)
+    turn_jitter_seconds: float = 0.6   # atraso aleatório: varia quem fala primeiro
 
 
 @dataclass
@@ -77,6 +78,7 @@ def load_config(path: str) -> DiscussionConfig:
         max_concurrent_gen=int(lim_raw.get("max_concurrent_gen", 3)),
         max_agent_streak=int(lim_raw.get("max_agent_streak", 6)),
         turn_delay_seconds=float(lim_raw.get("turn_delay_seconds", 1.0)),
+        turn_jitter_seconds=float(lim_raw.get("turn_jitter_seconds", 0.6)),
     )
 
     agents_raw = raw.get("agents") or []

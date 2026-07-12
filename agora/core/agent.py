@@ -1,4 +1,5 @@
 import asyncio
+import random
 from agora.core.bus import EventBus
 from agora.core.events import Post, DiscussionEnded, ErrorEvent, AgentThinking
 from agora.core.triage import should_react
@@ -7,7 +8,8 @@ from agora.core.triage import should_react
 class Agent:
     def __init__(self, cfg, agent_id: int, bus: EventBus, llm, seq_counter,
                  max_agent_streak: int = 6, speaking_lock=None,
-                 turn_delay: float = 0.0) -> None:
+                 turn_delay: float = 0.0, turn_jitter: float = 0.0,
+                 all_agent_names=()) -> None:
         self._cfg = cfg
         self._id = agent_id
         self._bus = bus
@@ -17,6 +19,8 @@ class Agent:
         # trava compartilhada: só um agente fala por vez (sensação de conversa)
         self._lock = speaking_lock or asyncio.Lock()
         self._turn_delay = turn_delay
+        self._turn_jitter = turn_jitter
+        self._all_names = tuple(all_agent_names)
 
     async def run(self) -> None:
         q = self._bus.subscribe()
@@ -37,13 +41,16 @@ class Agent:
                 if ev.author == self._cfg.name:
                     continue            # não reage ao próprio post
                 if not should_react(self._cfg.name, self._cfg.triage, ev,
-                                    streak, self._max_streak):
+                                    streak, self._max_streak, self._all_names):
                     continue
                 await self._speak(ev)
         finally:
             self._bus.unsubscribe(q)
 
     async def _speak(self, ev: Post) -> None:
+        # atraso aleatório: quem fala primeiro varia (não é sempre a mesma ordem)
+        if self._turn_jitter:
+            await asyncio.sleep(random.uniform(0, self._turn_jitter))
         # só um agente por vez: espera quem estiver falando terminar
         async with self._lock:
             await self._bus.publish(AgentThinking(self._cfg.name, True))

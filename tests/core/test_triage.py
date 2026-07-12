@@ -57,3 +57,21 @@ def test_human_mention_always_reacts_even_in_mention_only():
 def test_mention_only_ignores_non_mention():
     tri = TriageConfig(mentions=True, llm_relevance=False)
     assert should_react("Sofia", tri, human_post("nada a ver"), 0, 6) is False
+
+
+NAMES = ("Sofia", "Caio", "Anésio")
+
+
+def test_directed_message_only_mentioned_reacts():
+    tri = TriageConfig(mentions=True, llm_relevance=True)
+    p = human_post("@Caio o que você acha?")
+    assert should_react("Caio", tri, p, 0, 6, NAMES) is True
+    assert should_react("Sofia", tri, p, 0, 6, NAMES) is False
+    assert should_react("Anésio", tri, p, 0, 6, NAMES) is False
+
+
+def test_undirected_human_message_all_react():
+    tri = TriageConfig(mentions=True, llm_relevance=True)
+    p = human_post("e aí, o que acham disso tudo?")
+    assert should_react("Sofia", tri, p, 0, 6, NAMES) is True
+    assert should_react("Caio", tri, p, 0, 6, NAMES) is True
