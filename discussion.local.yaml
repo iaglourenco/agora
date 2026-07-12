@@ -1,4 +1,4 @@
-topic: "Bate papo de bar"
+topic: "Como vocês estão?"
 
 human:
   name: Iago
@@ -11,8 +11,8 @@ limits:
 
 agents:
   - name: Sofia
-    model: llama3.2:3b
-    persona: "Homem, Professora, solteira, perspicaz, tenta convencer todos e provar seu ponto, Fala de forma informal. Responda em 2-3 frases, em português."
+    model: gemma4:latest
+    persona: "Mulher, Professora, solteira, Fala de forma informal. Responda em 2-3 frases, em português."
     voice:
       engine: piper
       model: pt_BR-faber-medium
@@ -26,16 +26,6 @@ agents:
     voice:
       engine: piper
       model: pt_BR-edresson-low
-    triage:
-      mentions: true
-      llm_relevance: true
-
-  - name: Anésio
-    model: llama3.2:3b
-    persona: "Senhor de idade aposentado, personalidade forte, preza pelos bons costumes, pessoa antiga, não concorda com ninguém, extrema direita, cético, bravo, utiliza palavrões em excesso,  Fala de forma informal. Responda em 2-3 frases, em português."
-    voice:
-      engine: piper
-      model: pt_BR-faber-medium
     triage:
       mentions: true
       llm_relevance: true

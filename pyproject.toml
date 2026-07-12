@@ -14,6 +14,9 @@ dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
 ]
+audio = [
+    "piper-tts>=1.0",
+]
 
 [project.scripts]
 agora = "agora.__main__:main"

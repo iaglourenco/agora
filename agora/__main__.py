@@ -14,10 +14,30 @@ from agora.tts.player import AudioPlayer
 from agora.tui.app import AgoraApp
 
 
+def _wav_sink():
+    """Toca bytes WAV. Usa winsound (Windows, stdlib). None em outros SOs."""
+    try:
+        import winsound
+    except ImportError:
+        return None
+
+    async def sink(audio: bytes) -> None:
+        if not audio:
+            return
+        loop = asyncio.get_running_loop()
+        try:
+            await loop.run_in_executor(
+                None, lambda: winsound.PlaySound(audio, winsound.SND_MEMORY))
+        except RuntimeError:
+            pass  # sem dispositivo de áudio: degrada em silêncio
+
+    return sink
+
+
 def build_tts(cfg):
     piper = PiperEngine()
     engine = piper if piper.available() else NullEngine()
-    player = AudioPlayer(engine)
+    player = AudioPlayer(engine, sink=_wav_sink())
     return engine, player
 
 
