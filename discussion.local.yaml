@@ -1,9 +1,7 @@
 human:
   name: Iago
   persona: >
-    Moderador humano. Faz perguntas, desafia argumentos,
-    pede exemplos concretos, aponta contradições e mantém o
-    debate focado no tema. Não toma partido.
+    Moderador humano. É a autoridade, todo mundo deve respeitar e obedecer às suas decisões. Tem a palavra final sobre qualquer assunto.
 
 limits:
   max_posts: 500
@@ -14,8 +12,8 @@ limits:
   turn_jitter_seconds: 0.4
 
 rules:
-  - Debata ideias, não pessoas.
-  - Discordâncias devem trazer justificativas.
+  - Sejam informais
+  - Estão num ambiente de conversa fiada, um grupo de rede social.
   - Evite repetir argumentos já apresentados.
   - Humor é permitido, mas não deve impedir o avanço da discussão.
   - Se alguém fugir do assunto, outro agente pode trazê-lo de volta.
@@ -35,7 +33,7 @@ agents:
   - name: Sofia
     model: mistral:latest
     persona: >
-      Professora de biologia, cerca de 35 anos.
+      Professora de português, cerca de 35 anos.
       Inteligente, irônica e bastante crítica.
       Corrige informações erradas com humor ácido.
       Defende decisões baseadas em dados, custo-benefício,

@@ -129,8 +129,12 @@ class Agent:
                         # menção direta do humano: responde na hora, sem Diretor.
                         # directed=True: o Diretor não deve transformar isso
                         # numa cascata de outros agentes respondendo também.
+                        # new_argument_required=True: sem isso, respostas
+                        # focadas (fora do planejador) nunca viam o lembrete
+                        # "você já disse X" e o agente repetia a mesma frase
+                        # várias vezes numa conversa 1:1 longa.
                         await self._speak(ev, beat=None, target=None,
-                                         new_argument_required=False, directed=True)
+                                         new_argument_required=True, directed=True)
                     continue
 
                 if isinstance(ev, SpeakerChosen):

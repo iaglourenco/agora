@@ -115,9 +115,12 @@ class Director:
 
                     if focus is not None:
                         # sem menção, mas ainda em papo focado: só quem está
-                        # em foco responde, sem gastar o planejador
+                        # em foco responde, sem gastar o planejador.
+                        # new_argument_required=True evita repetir a mesma
+                        # frase várias vezes numa conversa 1:1 longa.
                         await self._bus.publish(SpeakerChosen(
-                            agent_name=focus, directed=True, in_reply_to=ev.seq))
+                            agent_name=focus, directed=True,
+                            new_argument_required=True, in_reply_to=ev.seq))
                         continue
                 else:
                     streak += 1
