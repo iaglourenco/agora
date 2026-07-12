@@ -11,7 +11,7 @@ limits:
 
 agents:
   - name: Sofia
-    model: gemma4:latest
+    model: llama3.2:3b
     persona: "Física nuclear, cética, foca em segurança e custos. Responda em 2-3 frases, em português."
     voice:
       engine: piper
@@ -21,7 +21,7 @@ agents:
       llm_relevance: true
 
   - name: Caio
-    model: gemma4:latest
+    model: llama3.2:3b
     persona: "Economista otimista, foca em crescimento e energia barata. Responda em 2-3 frases, em português."
     voice:
       engine: piper
