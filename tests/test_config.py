@@ -1,0 +1,60 @@
+import pytest
+from agora.config import load_config, ConfigError
+
+
+VALID = """
+topic: "Energia nuclear no Brasil?"
+human:
+  name: Iago
+  persona: "Moderador humano."
+limits:
+  max_posts: 40
+  quiescence_cycles: 3
+  max_concurrent_gen: 2
+agents:
+  - name: Sofia
+    model: llama3.1
+    persona: "Cética."
+    voice:
+      engine: piper
+      model: pt_BR-faber-medium
+    triage:
+      mentions: true
+      llm_relevance: true
+"""
+
+
+def write(tmp_path, text):
+    p = tmp_path / "d.yaml"
+    p.write_text(text, encoding="utf-8")
+    return str(p)
+
+
+def test_loads_valid_config(tmp_path):
+    cfg = load_config(write(tmp_path, VALID))
+    assert cfg.topic.startswith("Energia")
+    assert cfg.human.name == "Iago"
+    assert cfg.limits.max_posts == 40
+    assert len(cfg.agents) == 1
+    a = cfg.agents[0]
+    assert a.name == "Sofia"
+    assert a.voice.engine == "piper"
+    assert a.triage.mentions is True
+
+
+def test_missing_topic_raises(tmp_path):
+    text = VALID.replace('topic: "Energia nuclear no Brasil?"', "")
+    with pytest.raises(ConfigError):
+        load_config(write(tmp_path, text))
+
+
+def test_no_agents_raises(tmp_path):
+    text = VALID.split("agents:")[0] + "agents: []\n"
+    with pytest.raises(ConfigError):
+        load_config(write(tmp_path, text))
+
+
+def test_human_persona_optional(tmp_path):
+    text = VALID.replace('  persona: "Moderador humano."\n', "")
+    cfg = load_config(write(tmp_path, text))
+    assert cfg.human.persona is None
