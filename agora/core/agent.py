@@ -18,9 +18,30 @@ BEAT_INSTRUCTIONS = {
 
 
 def build_system_prompt(cfg, rules=(), social=None) -> str:
-    """Combina persona + debate_style (do AgentConfig) + regras globais do
-    debate + comportamento social num único system prompt."""
-    parts = [cfg.persona]
+    """Combina identidade + persona + debate_style (do AgentConfig) + regras
+    globais do debate + comportamento social num único system prompt."""
+    parts = [
+        f"Você é {cfg.name}. {cfg.persona}",
+        (
+            f"Regra fixa: você é só {cfg.name}, ninguém mais. Fale sempre em "
+            "primeira pessoa, na sua própria voz. Nunca escreva falas de outras "
+            "pessoas, nunca invente participantes que não existem neste grupo, "
+            "nunca escreva um nome seguido de dois-pontos (isso não é um "
+            "roteiro, é uma conversa real) e nunca se dirija a si mesmo pelo "
+            "seu próprio nome.\n"
+            f"Errado (nunca faça isso): \"Acho que {cfg.name} quer dizer que...\" "
+            "— isso é falar de si mesmo na terceira pessoa, como se fosse outra "
+            "pessoa. Certo: \"Eu acho que quero dizer que...\" — sempre em "
+            "primeira pessoa (eu, na minha opinião)."
+        ),
+        (
+            "Estilo de fala: isso é uma conversa falada em grupo (tipo "
+            "WhatsApp), não um texto formal. Responda em 1 a 3 frases curtas. "
+            "Nunca escreva parágrafos longos, listas ou conclusões tipo 'em "
+            "suma'/'portanto'. Fale como gente fala de verdade, com a sua "
+            "personalidade."
+        ),
+    ]
 
     style = cfg.debate_style
     if style.goals:
@@ -71,6 +92,7 @@ class Agent:
         rules=(),
         social=None,
         emotion_store=None,
+        stop_names=(),
     ) -> None:
         self._cfg = cfg
         self._id = agent_id
@@ -84,6 +106,9 @@ class Agent:
         self._social = social or SocialConfig()
         self._system = build_system_prompt(cfg, rules, self._social)
         self._emotion = emotion_store
+        # corta a geração assim que o modelo tenta "continuar o roteiro"
+        # escrevendo a fala de outra pessoa (ex.: "\nSofia:")
+        self._stop = [f"\n{n}:" for n in stop_names] or None
         # memória: últimos N posts da conversa (inclui os do próprio agente)
         self._history: deque[Post] = deque(maxlen=self._social.remember_last)
 
@@ -130,23 +155,24 @@ class Agent:
             transcript = f'{ev.author}: "{ev.content}"'
 
         lines = [
-            "Você está num grupo de conversa com outros agentes e um humano.",
-            f"Histórico recente da conversa:\n{transcript}",
+            "Histórico recente da conversa em grupo (é só contexto — sua "
+            f"resposta deve ser somente a SUA fala, não continue esse formato):"
+            f"\n{transcript}",
         ]
 
         if self._emotion is not None:
             lines.append(self._emotion.describe(self._cfg.name))
+
+        lines.append(
+            f"Agora responda a {ev.author}, de forma breve, só com a sua fala "
+            "(sem escrever seu nome antes, sem aspas)."
+        )
 
         if beat and beat in BEAT_INSTRUCTIONS:
             instruction = BEAT_INSTRUCTIONS[beat]
             if target:
                 instruction += f" (dirija-se a {target})"
             lines.append(f"Nesta resposta: {instruction}")
-        else:
-            lines.append(
-                f"Responda à mensagem mais recente, de {ev.author}, de forma "
-                f"breve e em primeira pessoa."
-            )
 
         if new_argument_required:
             own_points = [p.content for p in self._history if p.author == self._cfg.name]
@@ -159,6 +185,14 @@ class Agent:
 
         return "\n\n".join(lines)
 
+    def _strip_self_label(self, text: str) -> str:
+        """Remove um prefixo tipo 'Nome:' que o modelo às vezes escreve antes
+        da própria fala, mesmo com a instrução e o stop sequence."""
+        prefix = f"{self._cfg.name}:"
+        if text.lower().startswith(prefix.lower()):
+            return text[len(prefix):].strip()
+        return text
+
     async def _speak(self, ev: Post, beat: str | None, target: str | None,
                      new_argument_required: bool) -> None:
         # atraso aleatório: quem fala primeiro varia (não é sempre a mesma ordem)
@@ -170,12 +204,13 @@ class Agent:
             try:
                 prompt = self._build_prompt(ev, beat, target, new_argument_required)
                 text = await self._llm.generate(
-                    self._cfg.model, prompt, system=self._system
+                    self._cfg.model, prompt, system=self._system, stop=self._stop
                 )
+                text = self._strip_self_label(text.strip())
                 await self._bus.publish(
                     Post(
                         author=self._cfg.name,
-                        content=text.strip(),
+                        content=text,
                         agent_id=self._id,
                         seq=self._next_seq(),
                         in_reply_to=ev.seq,

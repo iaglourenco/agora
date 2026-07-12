@@ -9,10 +9,13 @@ class OllamaClient:
         self._client = client or httpx.AsyncClient(base_url=base_url, timeout=120)
 
     async def generate(self, model: str, prompt: str,
-                       system: str | None = None) -> str:
+                       system: str | None = None,
+                       stop: list[str] | None = None) -> str:
         payload = {"model": model, "prompt": prompt, "stream": False}
         if system:
             payload["system"] = system
+        if stop:
+            payload["options"] = {"stop": stop}
         r = await self._client.post("/api/generate", json=payload)
         r.raise_for_status()
         return r.json().get("response", "")

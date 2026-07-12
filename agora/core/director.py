@@ -53,6 +53,7 @@ class Director:
         self._emotion = emotion_store
         self._max_streak = max_agent_streak
         self._history_len = remember_last
+        self._last_speaker: str | None = None
 
     async def run(self) -> None:
         q = self._bus.subscribe()
@@ -99,13 +100,27 @@ class Director:
             if next_speaker not in self._eligible:
                 raise ValueError(f"next_speaker inválido: {next_speaker!r}")
             beat = plan.get("beat") if plan.get("beat") in BEATS else "support"
-            target = plan.get("target") or None
+            target = plan.get("target")
+            if target in (None, "null", "none", "None", ""):
+                target = None
+            if target == next_speaker:
+                target = None  # nunca instrua alguém a se dirigir a si mesmo
             new_arg = bool(plan.get("new_argument_required", False))
             deltas = plan.get("emotion_deltas") or {}
         except Exception as e:
             await self._bus.publish(ErrorEvent(source="director", message=str(e)))
             next_speaker = random.choice(self._eligible)
             beat, target, new_arg, deltas = "support", None, False, {}
+
+        # nunca deixa o mesmo falar duas vezes seguidas se houver outra opção:
+        # turnos consecutivos do mesmo agente pioram a confusão de identidade
+        # do modelo (ele passa a se referir a si mesmo na terceira pessoa)
+        others = [n for n in self._eligible if n != self._last_speaker]
+        if next_speaker == self._last_speaker and others:
+            next_speaker = random.choice(others)
+            target = None
+
+        self._last_speaker = next_speaker
 
         self._emotion.decay_all()
         if deltas:

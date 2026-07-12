@@ -12,17 +12,21 @@ class AgoraApp(App):
     CSS = "RichLog { height: 1fr; } Input { dock: bottom; }"
     BINDINGS = [
         ("ctrl+c", "quit_discussion", "Sair"),
+        ("ctrl+n", "new_session", "Nova sessão"),
         ("ctrl+m", "toggle_mute", "Mute"),
         ("ctrl+s", "skip_audio", "Skip"),
         ("ctrl+e", "export_transcript", "Exportar"),
     ]
 
-    def __init__(self, cfg, bus, session, player=None) -> None:
+    def __init__(self, cfg, engine, build_engine, player=None) -> None:
         super().__init__()
         self._cfg = cfg
-        self._bus = bus
-        self._session = session
+        self._initial_engine = engine
+        self._build_engine = build_engine
         self._player = player
+        self._bus = None
+        self._session = None
+        self._engine_tasks: list = []
         self._consumer = None
         self._posts: list[Post] = []
 
@@ -32,12 +36,18 @@ class AgoraApp(App):
         yield Input(placeholder=f"{self._cfg.human.name}, escreva aqui…", id="human")
         yield Footer()
 
-    async def on_mount(self) -> None:
-        self.title = "Ágora"
-        self.sub_title = self._cfg.topic
+    def _attach_engine(self, engine) -> None:
+        self._bus = engine.bus
+        self._session = engine.session
+        self._engine_tasks = engine.tasks
         # assina o bus ANTES de qualquer publish, senão o tópico some do log
         self._queue = self._bus.subscribe()
         self._consumer = asyncio.create_task(self.consume_bus())
+
+    async def on_mount(self) -> None:
+        self.title = "Ágora"
+        self.sub_title = self._cfg.topic
+        self._attach_engine(self._initial_engine)
         # lança o tópico como primeiro post (dispara a discussão)
         await self._session.post_human(self._cfg.topic)
 
@@ -63,11 +73,32 @@ class AgoraApp(App):
                 log.write(format_error(ev.source, ev.message))
             elif isinstance(ev, DiscussionEnded):
                 log.write(format_ended(ev.reason))
+                for t in self._engine_tasks:
+                    t.cancel()
                 self.exit()
                 break
 
     async def action_quit_discussion(self) -> None:
         await self._session.end("manual")
+
+    async def action_new_session(self) -> None:
+        if self._build_engine is None:
+            return
+        # para de consumir o bus antigo ANTES de encerrar a sessão, senão o
+        # próprio consume_bus veria o DiscussionEnded e sairia do app
+        self._consumer.cancel()
+        await self._session.end("new_session")
+        for t in self._engine_tasks:
+            t.cancel()
+        await asyncio.gather(*self._engine_tasks, return_exceptions=True)
+
+        log = self.query_one("#thread", RichLog)
+        log.clear()
+        self._posts.clear()
+        log.write(format_notice("nova sessão iniciada"))
+
+        self._attach_engine(self._build_engine())
+        await self._session.post_human(self._cfg.topic)
 
     def action_toggle_mute(self) -> None:
         if self._player is not None:

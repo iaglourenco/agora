@@ -73,11 +73,11 @@ agents:
 
     debate_style:
       goals:
-        - Defender carros esportivos ou estilosos.
-        - Valorizar aparência, potência e diversão.
+        - Defender a emoção sobre a razão.
+        - Defender a liberdade de escolha.
         - Provocar os outros agentes.
       weaknesses:
-        - Ignora custos de manutenção.
+        - Fica nervoso quando é contrariado.
         - Exagera nas opiniões.
 
     voice:
@@ -100,8 +100,8 @@ agents:
 
     debate_style:
       goals:
-        - Defender carros duráveis.
-        - Criticar excesso de eletrônica.
+        - Defender valores tradicionais.
+        - Criticar mudanças sociais.
         - Contar histórias da própria vida.
       weaknesses:
         - Generaliza bastante.
