@@ -90,3 +90,39 @@ def test_rules_and_debate_style_default_empty(tmp_path):
     assert cfg.rules == []
     assert cfg.agents[0].debate_style.goals == []
     assert cfg.agents[0].debate_style.weaknesses == []
+
+
+def test_social_parsed(tmp_path):
+    text = VALID + """
+social:
+  remember_last: 20
+  avoid_repeating_self: true
+  acknowledge_previous_arguments: true
+  ask_questions_probability: 0.35
+  change_opinion_probability: 0.10
+  concede_good_points: true
+"""
+    cfg = load_config(write(tmp_path, text))
+    s = cfg.social
+    assert s.remember_last == 20
+    assert s.avoid_repeating_self is True
+    assert s.acknowledge_previous_arguments is True
+    assert s.ask_questions_probability == 0.35
+    assert s.change_opinion_probability == 0.10
+    assert s.concede_good_points is True
+
+
+def test_social_defaults_when_absent(tmp_path):
+    cfg = load_config(write(tmp_path, VALID))
+    s = cfg.social
+    assert s.remember_last == 10
+    assert s.avoid_repeating_self is False
+    assert s.ask_questions_probability == 0.0
+    assert s.change_opinion_probability == 0.0
+    assert s.concede_good_points is False
+
+
+def test_social_negative_remember_last_raises(tmp_path):
+    text = VALID + "\nsocial:\n  remember_last: -1\n"
+    with pytest.raises(ConfigError):
+        load_config(write(tmp_path, text))

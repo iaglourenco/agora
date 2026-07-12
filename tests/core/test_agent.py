@@ -2,7 +2,7 @@ import asyncio
 from agora.core.agent import Agent, build_system_prompt
 from agora.core.bus import EventBus
 from agora.core.events import Post, DiscussionEnded
-from agora.config import AgentConfig, VoiceConfig, TriageConfig, DebateStyle
+from agora.config import AgentConfig, VoiceConfig, TriageConfig, DebateStyle, SocialConfig
 
 
 def agent_cfg(name="Sofia", debate_style=None):
@@ -126,3 +126,123 @@ async def test_agent_uses_combined_system_prompt():
     assert "Você é cética." in captured["system"]
     assert "Questionar afirmações." in captured["system"]
     assert "Seja educado." in captured["system"]
+
+
+def test_build_system_prompt_includes_social_behavior():
+    social = SocialConfig(avoid_repeating_self=True,
+                          acknowledge_previous_arguments=True,
+                          concede_good_points=True)
+    prompt = build_system_prompt(agent_cfg(), social=social)
+    assert "Comportamento social:" in prompt
+    assert "Evite repetir argumentos que você mesmo já usou antes." in prompt
+    assert "Reconheça o que os outros participantes já disseram" in prompt
+    assert "reconheça o ponto mesmo que você discorde" in prompt
+
+
+def test_build_system_prompt_omits_social_section_by_default():
+    prompt = build_system_prompt(agent_cfg())
+    assert "Comportamento social:" not in prompt
+
+
+async def test_agent_remembers_recent_history_in_prompt():
+    captured = {}
+
+    class CapturingLLM:
+        async def generate(self, model, prompt, system=None):
+            captured["prompt"] = prompt
+            return "ok"
+
+    bus = EventBus()
+    social = SocialConfig(remember_last=10)
+    agent = Agent(agent_cfg(), agent_id=1, bus=bus, llm=CapturingLLM(),
+                 seq_counter=seq_from(), social=social)
+    task = asyncio.create_task(agent.run())
+    await asyncio.sleep(0)
+
+    await bus.publish(Post(author="Iago", content="mensagem antiga",
+                           agent_id=None, seq=0))
+    await asyncio.sleep(0.1)
+    await bus.publish(Post(author="Iago", content="@Sofia e agora?",
+                           agent_id=None, seq=1))
+    await asyncio.sleep(0.1)
+    await bus.publish(DiscussionEnded(reason="manual"))
+    await asyncio.wait_for(task, timeout=2)
+
+    assert "mensagem antiga" in captured["prompt"]
+    assert "e agora?" in captured["prompt"]
+
+
+async def test_agent_history_respects_remember_last_limit():
+    captured = {}
+
+    class CapturingLLM:
+        async def generate(self, model, prompt, system=None):
+            captured["prompt"] = prompt
+            return "ok"
+
+    bus = EventBus()
+    social = SocialConfig(remember_last=1)  # só a última mensagem
+    agent = Agent(agent_cfg(), agent_id=1, bus=bus, llm=CapturingLLM(),
+                 seq_counter=seq_from(), social=social)
+    task = asyncio.create_task(agent.run())
+    await asyncio.sleep(0)
+
+    await bus.publish(Post(author="Iago", content="mensagem esquecida",
+                           agent_id=None, seq=0))
+    await asyncio.sleep(0.1)
+    await bus.publish(Post(author="Iago", content="@Sofia e agora?",
+                           agent_id=None, seq=1))
+    await asyncio.sleep(0.1)
+    await bus.publish(DiscussionEnded(reason="manual"))
+    await asyncio.wait_for(task, timeout=2)
+
+    assert "mensagem esquecida" not in captured["prompt"]
+    assert "e agora?" in captured["prompt"]
+
+
+async def test_agent_ask_questions_probability_one_always_nudges():
+    captured = {}
+
+    class CapturingLLM:
+        async def generate(self, model, prompt, system=None):
+            captured["prompt"] = prompt
+            return "ok"
+
+    bus = EventBus()
+    social = SocialConfig(ask_questions_probability=1.0)
+    agent = Agent(agent_cfg(), agent_id=1, bus=bus, llm=CapturingLLM(),
+                 seq_counter=seq_from(), social=social)
+    task = asyncio.create_task(agent.run())
+    await asyncio.sleep(0)
+
+    await bus.publish(Post(author="Iago", content="@Sofia oi",
+                           agent_id=None, seq=0))
+    await asyncio.sleep(0.1)
+    await bus.publish(DiscussionEnded(reason="manual"))
+    await asyncio.wait_for(task, timeout=2)
+
+    assert "faça uma pergunta" in captured["prompt"]
+
+
+async def test_agent_change_opinion_probability_zero_never_nudges():
+    captured = {}
+
+    class CapturingLLM:
+        async def generate(self, model, prompt, system=None):
+            captured["prompt"] = prompt
+            return "ok"
+
+    bus = EventBus()
+    social = SocialConfig(change_opinion_probability=0.0)
+    agent = Agent(agent_cfg(), agent_id=1, bus=bus, llm=CapturingLLM(),
+                 seq_counter=seq_from(), social=social)
+    task = asyncio.create_task(agent.run())
+    await asyncio.sleep(0)
+
+    await bus.publish(Post(author="Iago", content="@Sofia oi",
+                           agent_id=None, seq=0))
+    await asyncio.sleep(0.1)
+    await bus.publish(DiscussionEnded(reason="manual"))
+    await asyncio.wait_for(task, timeout=2)
+
+    assert "mudar de opinião" not in captured["prompt"]

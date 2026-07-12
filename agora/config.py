@@ -51,12 +51,23 @@ class Limits:
 
 
 @dataclass
+class SocialConfig:
+    remember_last: int = 10            # quantos posts recentes o agente guarda de memória
+    avoid_repeating_self: bool = False
+    acknowledge_previous_arguments: bool = False
+    ask_questions_probability: float = 0.0    # chance de puxar pergunta no turno
+    change_opinion_probability: float = 0.0   # chance de ceder/mudar de opinião no turno
+    concede_good_points: bool = False
+
+
+@dataclass
 class DiscussionConfig:
     topic: str
     human: HumanConfig
     limits: Limits
     agents: list[AgentConfig]
     rules: list[str] = field(default_factory=list)
+    social: SocialConfig = field(default_factory=SocialConfig)
 
 
 def _require(d: dict, key: str, ctx: str):
@@ -98,6 +109,22 @@ def load_config(path: str) -> DiscussionConfig:
 
     rules = _str_list(raw, "rules")
 
+    social_raw = raw.get("social") or {}
+    remember_last = int(social_raw.get("remember_last", 10))
+    if remember_last < 0:
+        raise ConfigError("'social.remember_last' não pode ser negativo")
+    social = SocialConfig(
+        remember_last=remember_last,
+        avoid_repeating_self=bool(social_raw.get("avoid_repeating_self", False)),
+        acknowledge_previous_arguments=bool(
+            social_raw.get("acknowledge_previous_arguments", False)),
+        ask_questions_probability=float(
+            social_raw.get("ask_questions_probability", 0.0)),
+        change_opinion_probability=float(
+            social_raw.get("change_opinion_probability", 0.0)),
+        concede_good_points=bool(social_raw.get("concede_good_points", False)),
+    )
+
     agents_raw = raw.get("agents") or []
     if not isinstance(agents_raw, list) or not agents_raw:
         raise ConfigError("é necessário ao menos um agente em 'agents'")
@@ -129,4 +156,4 @@ def load_config(path: str) -> DiscussionConfig:
         )
 
     return DiscussionConfig(topic=topic, human=human, limits=limits,
-                            agents=agents, rules=rules)
+                            agents=agents, rules=rules, social=social)
