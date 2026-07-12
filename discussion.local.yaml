@@ -23,6 +23,14 @@ rules:
   - Se alguém fugir do assunto, outro agente pode trazê-lo de volta.
   - Cite exemplos ou experiências quando possível.
 
+social:
+  remember_last: 20
+  avoid_repeating_self: true
+  acknowledge_previous_arguments: true
+  ask_questions_probability: 0.35
+  change_opinion_probability: 0.10
+  concede_good_points: true
+
 agents:
 
   - name: Sofia
