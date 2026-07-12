@@ -171,11 +171,15 @@ class Agent:
             lines.append(self._emotion.describe(self._cfg.name))
 
         lines.append(
-            f"Agora responda a {ev.author}, de forma breve, só com a sua fala "
-            "(sem escrever seu nome antes, sem aspas). Responda diretamente ao "
-            f"que {ev.author} disse ou perguntou agora — o assunto da conversa "
-            "pode mudar a qualquer momento, e se mudou, siga o assunto novo "
-            "mesmo que fuja dos seus objetivos de debate ou do tema anterior."
+            f'Mensagem específica que você precisa responder agora — de '
+            f'{ev.author}: "{ev.content}"\n'
+            "Responda A ESSA MENSAGEM especificamente, mesmo que o histórico "
+            "acima já tenha coisas mais recentes de outras pessoas (o "
+            "histórico é só pra contexto; o que importa é responder a essa "
+            "mensagem). De forma breve, só com a sua fala (sem escrever seu "
+            "nome antes, sem aspas). O assunto da conversa pode mudar a "
+            "qualquer momento, e se mudou, siga o assunto novo mesmo que "
+            "fuja dos seus objetivos de debate ou do tema anterior."
         )
 
         if beat and beat in BEAT_INSTRUCTIONS:

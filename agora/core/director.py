@@ -44,7 +44,6 @@ def build_planner_prompt(history, agents_info) -> str:
         '{"next_speaker": "<nome exato de um participante>", '
         '"beat": "<um dos beats>", '
         '"target": "<nome ou null>", '
-        '"new_argument_required": true ou false, '
         '"emotion_deltas": {"<nome>": {"confidence": <numero>, '
         '"annoyance": <numero>, "patience": <numero>, "interest": <numero>}}}\n\n'
         "Os números de emotion_deltas são inteiros de -20 a 20 (0 = sem mudança; "
@@ -153,12 +152,17 @@ class Director:
                 target = None
             if target == next_speaker:
                 target = None  # nunca instrua alguém a se dirigir a si mesmo
-            new_arg = bool(plan.get("new_argument_required", False))
             deltas = plan.get("emotion_deltas") or {}
         except Exception as e:
             await self._bus.publish(ErrorEvent(source="director", message=str(e)))
             next_speaker = random.choice(self._eligible)
-            beat, target, new_arg, deltas = "support", None, False, {}
+            beat, target, deltas = "support", None, {}
+
+        # sempre True: o lembrete "você já disse X" é barato (não faz nada
+        # se o agente ainda não falou) e evitar repetição é quase sempre
+        # bom, então não depende do planejador (modelo pequeno) julgar
+        # certo se a repetição é ou não um risco desta vez
+        new_arg = True
 
         # a chamada acima leva ~1s; se chegou evento novo enquanto isso (ex.:
         # o humano mudou de assunto ou mencionou alguém), essa decisão já
