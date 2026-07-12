@@ -29,6 +29,9 @@ def build_planner_prompt(history, agents_info) -> str:
         '"new_argument_required": true ou false, '
         '"emotion_deltas": {"<nome>": {"confidence": <numero>, '
         '"annoyance": <numero>, "patience": <numero>, "interest": <numero>}}}\n\n'
+        "Os números de emotion_deltas são inteiros de -20 a 20 (0 = sem mudança; "
+        "só inclua ali quem realmente teve o humor afetado por esta rodada, não "
+        "precisa incluir todo mundo).\n"
         "Prefira variar quem fala (não escolha sempre o mesmo) e prefira beats "
         "que criem tensão real (challenge, ask_question) em vez de só concordar."
     )
