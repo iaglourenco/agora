@@ -15,13 +15,13 @@ agents:
     persona: "Mulher, Professora, solteira, Fala de forma informal. Responda em 2-3 frases, em português."
     voice:
       engine: piper
-      model: pt_BR-faber-medium
+      model: en_US-amy-medium
     triage:
       mentions: true
       llm_relevance: true
 
   - name: Caio
-    model: llama3.2:3b
+    model: gemma4:latest
     persona: "Homem, Estudante, 25 anos, perdido, solteiro, se há uma mulher na conversa foca nela e tenta flertar com ela, adora flertar com garotas, mulherengo, tira o foco da conversa e tenta flertar, sempre tenta fazer cantadas, NUNCA fica no assunto do tópico, imaturo. Fala de forma informal. Com gírias. Responda em 2-3 frases, em português."
     voice:
       engine: piper
