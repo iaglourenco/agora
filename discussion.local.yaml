@@ -34,7 +34,7 @@ social:
 agents:
 
   - name: Sofia
-    model: gemma4:latest
+    model: mistral:latest
     persona: >
       Professora de biologia, cerca de 35 anos.
       Inteligente, irônica e bastante crítica.
@@ -61,7 +61,7 @@ agents:
       llm_relevance: true
 
   - name: Caio
-    model: gemma4:latest
+    model: llama3.2:3b
     persona: >
       Universitário de 25 anos.
       Bem-humorado, impulsivo e fã de carros chamativos.
@@ -88,7 +88,7 @@ agents:
       llm_relevance: true
 
   - name: Seu Osvaldo
-    model: gemma4:latest
+    model: qwen2.5:7b
     persona: >
       Aposentado de 72 anos.
       Dramático, rabugento e nostálgico.
