@@ -4,15 +4,19 @@ from agora.core.triage import should_react
 
 
 class Agent:
-    def __init__(self, cfg, agent_id: int, bus: EventBus, llm, seq_counter) -> None:
+    def __init__(self, cfg, agent_id: int, bus: EventBus, llm, seq_counter,
+                 max_agent_streak: int = 6) -> None:
         self._cfg = cfg
         self._id = agent_id
         self._bus = bus
         self._llm = llm
         self._next_seq = seq_counter
+        self._max_streak = max_agent_streak
 
     async def run(self) -> None:
         q = self._bus.subscribe()
+        # posts seguidos de agentes desde a última fala do humano
+        streak = 0
         try:
             while True:
                 ev = await q.get()
@@ -20,18 +24,15 @@ class Agent:
                     break
                 if not isinstance(ev, Post):
                     continue
+                # atualiza a rajada com base na autoria deste post
+                if ev.agent_id is None:
+                    streak = 0          # humano falou: zera
+                else:
+                    streak += 1         # mais um post de agente (inclui o próprio)
                 if ev.author == self._cfg.name:
-                    continue  # não reage ao próprio post
-                try:
-                    react = await should_react(
-                        self._cfg.name, self._cfg.model, self._cfg.triage,
-                        ev, self._llm,
-                    )
-                except Exception as e:
-                    await self._bus.publish(
-                        ErrorEvent(source=f"triage:{self._cfg.name}", message=str(e)))
-                    continue
-                if not react:
+                    continue            # não reage ao próprio post
+                if not should_react(self._cfg.name, self._cfg.triage, ev,
+                                    streak, self._max_streak):
                     continue
                 await self._bus.publish(AgentThinking(self._cfg.name, True))
                 try:

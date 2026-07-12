@@ -49,7 +49,8 @@ async def run_discussion(config_path: str, db_path: str = "agora.db") -> None:
     session = Session(cfg, bus, store, sid, player=player)
 
     agents = [
-        Agent(a, store.agent_id_for(a.name), bus, llm, session.next_seq)
+        Agent(a, store.agent_id_for(a.name), bus, llm, session.next_seq,
+              max_agent_streak=cfg.limits.max_agent_streak)
         for a in cfg.agents
     ]
 

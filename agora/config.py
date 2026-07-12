@@ -38,6 +38,7 @@ class Limits:
     max_posts: int
     quiescence_cycles: int
     max_concurrent_gen: int
+    max_agent_streak: int = 6   # posts seguidos de agentes até esperarem o humano
 
 
 @dataclass
@@ -73,6 +74,7 @@ def load_config(path: str) -> DiscussionConfig:
         max_posts=int(lim_raw.get("max_posts", 60)),
         quiescence_cycles=int(lim_raw.get("quiescence_cycles", 3)),
         max_concurrent_gen=int(lim_raw.get("max_concurrent_gen", 3)),
+        max_agent_streak=int(lim_raw.get("max_agent_streak", 6)),
     )
 
     agents_raw = raw.get("agents") or []

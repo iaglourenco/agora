@@ -1,21 +1,14 @@
-import pytest
 from agora.core.triage import is_mentioned, should_react
 from agora.config import TriageConfig
 from agora.core.events import Post
 
 
-def post(text):
-    return Post(author="X", content=text, agent_id=None, seq=0)
+def human_post(text):
+    return Post(author="Iago", content=text, agent_id=None, seq=0)
 
 
-class FakeLLM:
-    def __init__(self, relevant):
-        self.relevant = relevant
-        self.calls = 0
-
-    async def is_relevant(self, model, question):
-        self.calls += 1
-        return self.relevant
+def agent_post(text, name="Caio"):
+    return Post(author=name, content=text, agent_id=2, seq=0)
 
 
 def test_is_mentioned_by_at():
@@ -30,22 +23,37 @@ def test_not_mentioned_substring():
     assert not is_mentioned("Ana", "banana é fruta")
 
 
-async def test_should_react_true_when_mentioned_without_llm():
-    llm = FakeLLM(relevant=False)
-    tri = TriageConfig(mentions=True, llm_relevance=True)
-    assert await should_react("Sofia", "m", tri, post("oi @Sofia"), llm) is True
-    assert llm.calls == 0  # não gasta LLM se já foi mencionado
-
-
-async def test_should_react_uses_llm_when_not_mentioned():
-    llm = FakeLLM(relevant=True)
-    tri = TriageConfig(mentions=True, llm_relevance=True)
-    assert await should_react("Sofia", "m", tri, post("assunto qualquer"), llm) is True
-    assert llm.calls == 1
-
-
-async def test_should_not_react_when_llm_disabled_and_not_mentioned():
-    llm = FakeLLM(relevant=True)
+def test_reacts_when_mentioned():
     tri = TriageConfig(mentions=True, llm_relevance=False)
-    assert await should_react("Sofia", "m", tri, post("nada a ver"), llm) is False
-    assert llm.calls == 0
+    assert should_react("Sofia", tri, human_post("oi @Sofia"), 0, 6) is True
+
+
+def test_reacts_to_human_message_without_mention():
+    tri = TriageConfig(mentions=True, llm_relevance=True)
+    assert should_react("Sofia", tri, human_post("assunto qualquer"), 99, 6) is True
+
+
+def test_reacts_to_peer_within_streak():
+    tri = TriageConfig(mentions=True, llm_relevance=True)
+    assert should_react("Sofia", tri, agent_post("opinião do colega"), 3, 6) is True
+
+
+def test_stops_reacting_to_peer_beyond_streak():
+    tri = TriageConfig(mentions=True, llm_relevance=True)
+    assert should_react("Sofia", tri, agent_post("mais uma"), 6, 6) is False
+
+
+def test_peer_mention_does_not_bypass_streak():
+    # menção de outro agente NÃO fura o teto (evita loop citando nomes)
+    tri = TriageConfig(mentions=True, llm_relevance=True)
+    assert should_react("Sofia", tri, agent_post("e a @Sofia?"), 6, 6) is False
+
+
+def test_human_mention_always_reacts_even_in_mention_only():
+    tri = TriageConfig(mentions=True, llm_relevance=False)
+    assert should_react("Sofia", tri, human_post("oi @Sofia"), 99, 6) is True
+
+
+def test_mention_only_ignores_non_mention():
+    tri = TriageConfig(mentions=True, llm_relevance=False)
+    assert should_react("Sofia", tri, human_post("nada a ver"), 0, 6) is False
