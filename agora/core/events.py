@@ -21,4 +21,10 @@ class ErrorEvent:
     message: str
 
 
-Event = Post | DiscussionEnded | ErrorEvent
+@dataclass(frozen=True)
+class AgentThinking:
+    author: str
+    active: bool           # True = começou a gerar; False = terminou
+
+
+Event = Post | DiscussionEnded | ErrorEvent | AgentThinking

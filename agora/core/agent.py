@@ -1,5 +1,5 @@
 from agora.core.bus import EventBus
-from agora.core.events import Post, DiscussionEnded, ErrorEvent
+from agora.core.events import Post, DiscussionEnded, ErrorEvent, AgentThinking
 from agora.core.triage import should_react
 
 
@@ -33,6 +33,7 @@ class Agent:
                     continue
                 if not react:
                     continue
+                await self._bus.publish(AgentThinking(self._cfg.name, True))
                 try:
                     prompt = (
                         f"Você participa de uma discussão sobre um tema. "
@@ -41,13 +42,14 @@ class Agent:
                     )
                     text = await self._llm.generate(
                         self._cfg.model, prompt, system=self._cfg.persona)
+                    await self._bus.publish(
+                        Post(author=self._cfg.name, content=text.strip(),
+                             agent_id=self._id, seq=self._next_seq(),
+                             in_reply_to=ev.seq))
                 except Exception as e:
                     await self._bus.publish(
                         ErrorEvent(source=f"gen:{self._cfg.name}", message=str(e)))
-                    continue
-                await self._bus.publish(
-                    Post(author=self._cfg.name, content=text.strip(),
-                         agent_id=self._id, seq=self._next_seq(),
-                         in_reply_to=ev.seq))
+                finally:
+                    await self._bus.publish(AgentThinking(self._cfg.name, False))
         finally:
             self._bus.unsubscribe(q)

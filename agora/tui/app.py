@@ -1,7 +1,7 @@
 import asyncio
 from textual.app import App, ComposeResult
 from textual.widgets import Header, Footer, Input, RichLog
-from agora.core.events import Post, DiscussionEnded, ErrorEvent
+from agora.core.events import Post, DiscussionEnded, ErrorEvent, AgentThinking
 from agora.tui.widgets import format_post
 
 
@@ -45,6 +45,9 @@ class AgoraApp(App):
             ev = await q.get()
             if isinstance(ev, Post):
                 log.write(format_post(ev))
+            elif isinstance(ev, AgentThinking):
+                if ev.active:
+                    log.write(f"… {ev.author} está pensando")
             elif isinstance(ev, ErrorEvent):
                 log.write(f"[erro:{ev.source}] {ev.message}")
             elif isinstance(ev, DiscussionEnded):

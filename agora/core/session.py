@@ -1,5 +1,5 @@
 import asyncio
-from agora.core.events import Post, DiscussionEnded
+from agora.core.events import Post, DiscussionEnded, AgentThinking
 
 
 class Session:
@@ -51,11 +51,15 @@ class Session:
     async def watch_quiescence(self) -> None:
         q = self._bus.subscribe()
         idle = 0
+        inflight = 0
         try:
             while True:
                 try:
                     ev = await asyncio.wait_for(q.get(), timeout=self.poll_interval)
                 except asyncio.TimeoutError:
+                    # só conta ocioso quando ninguém está gerando resposta
+                    if inflight > 0:
+                        continue
                     idle += 1
                     if idle >= self._cfg.limits.quiescence_cycles:
                         await self.end("quiescence")
@@ -63,7 +67,10 @@ class Session:
                     continue
                 if isinstance(ev, DiscussionEnded):
                     break
-                if isinstance(ev, Post):
+                if isinstance(ev, AgentThinking):
+                    inflight = max(0, inflight + (1 if ev.active else -1))
+                    idle = 0
+                elif isinstance(ev, Post):
                     idle = 0
         finally:
             self._bus.unsubscribe(q)
