@@ -37,6 +37,27 @@ class OllamaClient:
         except httpx.HTTPError:
             return False
 
+    async def list_models(self) -> set[str]:
+        r = await self._client.get("/api/tags")
+        r.raise_for_status()
+        return {m["name"] for m in r.json().get("models", [])}
+
+    async def pull(self, model: str, on_progress=None) -> None:
+        """Baixa um modelo, streamando o progresso (pull pode levar minutos).
+        `on_progress(status: str)` é chamado a cada linha, se fornecido."""
+        async with self._client.stream(
+            "POST", "/api/pull", json={"model": model, "stream": True}, timeout=None,
+        ) as r:
+            r.raise_for_status()
+            async for line in r.aiter_lines():
+                if not line:
+                    continue
+                data = json.loads(line)
+                if data.get("error"):
+                    raise RuntimeError(data["error"])
+                if on_progress:
+                    on_progress(data.get("status", ""))
+
     async def aclose(self) -> None:
         if self._own_client:
             await self._client.aclose()

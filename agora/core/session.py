@@ -3,12 +3,11 @@ from agora.core.events import Post, DiscussionEnded, AgentThinking
 
 
 class Session:
-    def __init__(self, cfg, bus, store, session_id: int, player=None) -> None:
+    def __init__(self, cfg, bus, store, session_id: int) -> None:
         self._cfg = cfg
         self._bus = bus
         self._store = store
         self._sid = session_id
-        self._player = player
         self._seq = 0
         self._ended = False
         self.poll_interval = 1.0
@@ -17,10 +16,15 @@ class Session:
         self._seq += 1
         return self._seq
 
-    async def post_human(self, text: str) -> None:
+    def seed_seq(self, last_seq: int) -> None:
+        """Ao retomar sessão: continua a numeração depois do último post já
+        gravado, em vez de recomeçar em 1."""
+        self._seq = last_seq
+
+    async def post_human(self, text: str, in_reply_to: int | None = None) -> None:
         await self._bus.publish(
             Post(author=self._cfg.human.name, content=text,
-                 agent_id=None, seq=self.next_seq()))
+                 agent_id=None, seq=self.next_seq(), in_reply_to=in_reply_to))
 
     async def end(self, reason: str) -> None:
         if self._ended:
@@ -40,9 +44,6 @@ class Session:
                     break
                 if isinstance(ev, Post):
                     post_count += 1
-                    if self._player is not None and ev.agent_id is not None:
-                        voice = self._voice_for(ev.author)
-                        await self._player.enqueue(ev.content, voice)
                     if post_count >= self._cfg.limits.max_posts:
                         await self.end("max_posts")
         finally:
@@ -74,9 +75,3 @@ class Session:
                     idle = 0
         finally:
             self._bus.unsubscribe(q)
-
-    def _voice_for(self, author: str) -> str | None:
-        for a in self._cfg.agents:
-            if a.name == author:
-                return a.voice.model
-        return None

@@ -9,6 +9,7 @@ class Post:
     seq: int
     in_reply_to: int | None = None
     directed: bool = False  # resposta direta a menção (não deve virar cascata)
+    beat: str | None = None  # challenge|concede|ask_question|joke|tell_story|change_subject|support|None
 
 
 @dataclass(frozen=True)
@@ -39,4 +40,12 @@ class SpeakerChosen:
     directed: bool = False          # resposta focada (não deve virar cascata)
 
 
-Event = Post | DiscussionEnded | ErrorEvent | AgentThinking | SpeakerChosen
+@dataclass(frozen=True)
+class EmotionChanged:
+    """Snapshot do humor de todos os agentes, publicado pelo Director sempre
+    que aplica deltas."""
+    states: dict[str, dict[str, float]]  # nome -> {patience, confidence, annoyance, interest}
+    total_delta: float = 0.0             # soma de abs(delta) aplicada neste ciclo (0 = sem mudança real)
+
+
+Event = Post | DiscussionEnded | ErrorEvent | AgentThinking | SpeakerChosen | EmotionChanged
