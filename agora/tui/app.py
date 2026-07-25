@@ -13,6 +13,7 @@ from agora.tui.widgets import (
     format_post, format_thinking, format_error, format_ended, format_notice,
     mood_bars, format_tension, format_legend, mood_face, format_recap,
 )
+from agora.tui.autocomplete import ChatAutoComplete
 
 _END_COMMANDS = ("/encerrar", "/fim")
 # "#12 texto" -> responde diretamente ao post #12 (estilo WhatsApp)
@@ -66,6 +67,7 @@ class AgoraApp(App):
         # aberto mostrando o recap — não aceita mais texto até nova sessão
         self._discussion_over = False
         self._recap: str | None = None
+        self._input: Input | None = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -76,9 +78,16 @@ class AgoraApp(App):
         yield Static(format_legend(), id="legend")
         yield RichLog(id="thread", wrap=True, markup=False)
         yield Static(id="typing")
-        yield Input(
-            placeholder=f"{self._cfg.human.name}, escreva aqui… (#12 texto = responder à #12)",
+        self._input = Input(
+            placeholder=(f"{self._cfg.human.name}, escreva aqui… "
+                        "(#12 texto = responder à #12, @nome = mencionar)"),
             id="human")
+        yield self._input
+        yield ChatAutoComplete(
+            self._input,
+            agent_names=lambda: [a.name for a in self._cfg.agents],
+            recent_posts=lambda: self._posts,
+        )
         yield Footer()
 
     def _mood_card(self, name: str, state: dict) -> Text:
