@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="640" viewBox="0 0 1200 640"
+     role="img" aria-labelledby="preview-title preview-desc">
+  <title id="preview-title">Uma sessão real do Ágora</title>
+  <desc id="preview-desc">TUI do Ágora: barra de humor por agente, thread da conversa com marcador colorido por autor, emoji de beat, citação estilo WhatsApp em respostas fora de ordem, e rodapé de atalhos.</desc>
+
+  <rect width="1200" height="640" rx="22" fill="#0a0d10"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="21.5" fill="none" stroke="#1b2229"/>
+
+  <!-- topbar -->
+  <text x="32" y="36" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#eef3f7">Ágora</text>
+  <text x="108" y="36" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#5b6773">conversa com Iago</text>
+  <circle cx="1042" cy="31" r="4" fill="#4ad991"/>
+  <text x="1054" y="36" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#5b6773">sessão ao vivo</text>
+  <line x1="32" y1="56" x2="1168" y2="56" stroke="#1b2229"/>
+
+  <!-- mood-bar row: 3 agent cards + tension card, same layout the TUI docks at the top -->
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+    <!-- Larissa -->
+    <g transform="translate(32 76)">
+      <rect width="272" height="140" rx="12" fill="#11161b" stroke="#232b32"/>
+      <text x="16" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#4fd1e0">😄 Larissa</text>
+      <text x="16" y="64" font-size="11" fill="#7c8a97">paciência</text>
+      <rect x="92" y="56" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="56" width="112" height="8" rx="4" fill="#4ad991"/>
+      <text x="232" y="64" font-size="11" fill="#7c8a97">86</text>
+      <text x="16" y="86" font-size="11" fill="#7c8a97">confiança</text>
+      <rect x="92" y="78" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="78" width="101" height="8" rx="4" fill="#4ad991"/>
+      <text x="232" y="86" font-size="11" fill="#7c8a97">78</text>
+      <text x="16" y="108" font-size="11" fill="#7c8a97">irritação</text>
+      <rect x="92" y="100" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="100" width="29" height="8" rx="4" fill="#4ad991"/>
+      <text x="232" y="108" font-size="11" fill="#7c8a97">22</text>
+      <text x="16" y="130" font-size="11" fill="#7c8a97">interesse</text>
+      <rect x="92" y="122" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="122" width="94" height="8" rx="4" fill="#4ad991"/>
+      <text x="232" y="130" font-size="11" fill="#7c8a97">72</text>
+    </g>
+
+    <!-- Théo -->
+    <g transform="translate(320 76)">
+      <rect width="272" height="140" rx="12" fill="#11161b" stroke="#232b32"/>
+      <text x="16" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#e08fe0">😤 Théo</text>
+      <text x="16" y="64" font-size="11" fill="#7c8a97">paciência</text>
+      <rect x="92" y="56" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="56" width="36" height="8" rx="4" fill="#e2596b"/>
+      <text x="232" y="64" font-size="11" fill="#7c8a97">28</text>
+      <text x="16" y="86" font-size="11" fill="#7c8a97">confiança</text>
+      <rect x="92" y="78" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="78" width="70" height="8" rx="4" fill="#e6c15a"/>
+      <text x="232" y="86" font-size="11" fill="#7c8a97">54</text>
+      <text x="16" y="108" font-size="11" fill="#7c8a97">irritação</text>
+      <rect x="92" y="100" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="100" width="83" height="8" rx="4" fill="#e6c15a"/>
+      <text x="232" y="108" font-size="11" fill="#7c8a97">64</text>
+      <text x="16" y="130" font-size="11" fill="#7c8a97">interesse</text>
+      <rect x="92" y="122" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="122" width="85" height="8" rx="4" fill="#e6c15a"/>
+      <text x="232" y="130" font-size="11" fill="#7c8a97">65</text>
+    </g>
+
+    <!-- Débora -->
+    <g transform="translate(608 76)">
+      <rect width="272" height="140" rx="12" fill="#11161b" stroke="#232b32"/>
+      <text x="16" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#4f9ee6">🙂 Débora</text>
+      <text x="16" y="64" font-size="11" fill="#7c8a97">paciência</text>
+      <rect x="92" y="56" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="56" width="78" height="8" rx="4" fill="#e6c15a"/>
+      <text x="232" y="64" font-size="11" fill="#7c8a97">60</text>
+      <text x="16" y="86" font-size="11" fill="#7c8a97">confiança</text>
+      <rect x="92" y="78" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="78" width="75" height="8" rx="4" fill="#e6c15a"/>
+      <text x="232" y="86" font-size="11" fill="#7c8a97">58</text>
+      <text x="16" y="108" font-size="11" fill="#7c8a97">irritação</text>
+      <rect x="92" y="100" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="100" width="39" height="8" rx="4" fill="#4ad991"/>
+      <text x="232" y="108" font-size="11" fill="#7c8a97">30</text>
+      <text x="16" y="130" font-size="11" fill="#7c8a97">interesse</text>
+      <rect x="92" y="122" width="130" height="8" rx="4" fill="#1c232a"/>
+      <rect x="92" y="122" width="58" height="8" rx="4" fill="#e6c15a"/>
+      <text x="232" y="130" font-size="11" fill="#7c8a97">45</text>
+    </g>
+
+    <!-- Tensão -->
+    <g transform="translate(896 76)">
+      <rect width="272" height="140" rx="12" fill="#11161b" stroke="#232b32"/>
+      <text x="136" y="76" text-anchor="middle" font-size="14">
+        <tspan fill="#7c8a97">Tensão do grupo</tspan>
+      </text>
+      <text x="136" y="102" text-anchor="middle" font-size="20" font-weight="700" fill="#e6c15a">tenso</text>
+    </g>
+  </g>
+
+  <!-- beat legend, exactly what format_legend renders -->
+  <text x="32" y="246" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#5b6773">Legenda: 💢 desafio   🤝 concessão   ❓ pergunta   😂 piada   📖 história   🔥 muda assunto   👍 apoio</text>
+  <line x1="32" y1="266" x2="1168" y2="266" stroke="#1b2229"/>
+
+  <!-- thread -->
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16">
+    <text x="32" y="300"><tspan font-weight="700" fill="#eef3f7">» Iago</tspan><tspan fill="#5b6773"> #1: </tspan><tspan fill="#c7d0d8">bom dia! bora falar sobre abacaxi na pizza</tspan></text>
+
+    <text x="32" y="336"><tspan font-weight="700" fill="#4fd1e0">· Larissa</tspan><tspan fill="#c7d0d8"> 👍</tspan><tspan fill="#5b6773"> #2: </tspan><tspan fill="#c7d0d8">abacaxi na pizza é maravilhoso, ponto final</tspan></text>
+
+    <text x="32" y="372"><tspan font-weight="700" fill="#e08fe0">· Théo</tspan><tspan fill="#c7d0d8"> 💢</tspan><tspan fill="#5b6773"> #3: </tspan><tspan fill="#c7d0d8">isso não é pizza, é sobremesa disfarçada</tspan></text>
+
+    <text x="32" y="400" font-style="italic" font-size="14" fill="#5b6773">↳ respondendo #2 Larissa: abacaxi na pizza é maravilhoso…</text>
+    <text x="32" y="424"><tspan font-weight="700" fill="#eef3f7">» Iago</tspan><tspan fill="#5b6773"> #4: </tspan><tspan fill="#c7d0d8">#2 concordo, isso é tipo hawaiiana raiz</tspan></text>
+
+    <text x="32" y="460"><tspan font-weight="700" fill="#4fd1e0">· Larissa</tspan><tspan fill="#c7d0d8"> ❓</tspan><tspan fill="#5b6773"> #5: </tspan><tspan fill="#c7d0d8">então você só curte pizza sem graça?</tspan></text>
+
+    <text x="32" y="496" font-style="italic" fill="#5b6773">… Théo está digitando</text>
+  </g>
+
+  <line x1="32" y1="520" x2="1168" y2="520" stroke="#1b2229"/>
+
+  <!-- input bar -->
+  <rect x="32" y="536" width="1136" height="40" rx="8" fill="#11161b" stroke="#232b32"/>
+  <rect x="48" y="550" width="2" height="12" fill="#4fd1e0"/>
+  <text x="60" y="561" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" fill="#5b6773">Iago, escreva aqui… (#12 texto = responder à #12, @nome = mencionar)</text>
+
+  <!-- footer keybindings -->
+  <text x="32" y="606" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#5b6773">^C encerrar discussão   ^Q sair   ^N nova sessão   ^E exportar   ^H momento marcante</text>
+</svg>

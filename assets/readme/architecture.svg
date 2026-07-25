@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="490" viewBox="0 0 1200 490"
+     role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Como o Ágora funciona por dentro</title>
+  <desc id="arch-desc">Diagrama de arquitetura: humano, agentes e diretor publicam e assinam eventos (Post, SpeakerChosen, AgentThinking, EmotionChanged, DiscussionEnded) num EventBus central; a Session grava tudo no SQLite.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6773"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="490" rx="22" fill="#0a0d10"/>
+  <rect x="0.5" y="0.5" width="1199" height="489" rx="21.5" fill="none" stroke="#1b2229"/>
+
+  <text x="48" y="42" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="22" font-weight="700" fill="#eef3f7">como funciona</text>
+  <text x="48" y="64" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#7c8a97">tudo passa pelo EventBus — cada peça só publica/assina eventos, sem chamada direta entre elas</text>
+
+  <!-- connecting lines (drawn first, under the boxes) -->
+  <g stroke="#5b6773" stroke-width="1.4" fill="none">
+    <line x1="320" y1="166" x2="480" y2="241" marker-end="url(#arrow)"/>
+    <line x1="880" y1="166" x2="720" y2="241" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="320" y1="366" x2="480" y2="296" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <line x1="880" y1="366" x2="720" y2="296" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  </g>
+
+  <!-- edge labels -->
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">
+    <rect x="352" y="188" width="96" height="22" rx="6" fill="#0a0d10"/>
+    <text x="400" y="203" text-anchor="middle" fill="#9aa7b2">Post</text>
+
+    <rect x="720" y="188" width="160" height="22" rx="6" fill="#0a0d10"/>
+    <text x="800" y="203" text-anchor="middle" fill="#9aa7b2">Post · AgentThinking</text>
+
+    <rect x="710" y="320" width="180" height="22" rx="6" fill="#0a0d10"/>
+    <text x="800" y="335" text-anchor="middle" fill="#9aa7b2">grava tudo · SQLite</text>
+
+    <rect x="292" y="320" width="216" height="22" rx="6" fill="#0a0d10"/>
+    <text x="400" y="335" text-anchor="middle" fill="#9aa7b2">SpeakerChosen · EmotionChanged</text>
+  </g>
+
+  <!-- EventBus hub -->
+  <g transform="translate(480 223)">
+    <rect width="240" height="90" rx="16" fill="#161c22" stroke="#2b3540" stroke-width="1.5"/>
+    <text x="120" y="38" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="19" font-weight="700" fill="#4fd1e0">EventBus</text>
+    <text x="120" y="60" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#7c8a97">1 fila (asyncio.Queue)</text>
+    <text x="120" y="76" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#7c8a97">por assinante</text>
+  </g>
+
+  <!-- Humano (TUI) -->
+  <g transform="translate(60 90)">
+    <rect width="260" height="112" rx="14" fill="#11161b" stroke="#232b32"/>
+    <text x="20" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="19" font-weight="700" fill="#eef3f7">Humano (TUI)</text>
+    <text x="20" y="60" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">digita, menciona, e responde</text>
+    <text x="20" y="78" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">direto a um post (#12)</text>
+  </g>
+
+  <!-- Agentes (Ollama) -->
+  <g transform="translate(880 90)">
+    <rect width="260" height="112" rx="14" fill="#11161b" stroke="#232b32"/>
+    <text x="20" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="19" font-weight="700" fill="#4fd1e0">Agentes (Ollama)</text>
+    <text x="20" y="60" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">uma task por agente,</text>
+    <text x="20" y="78" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">só fala quando é a vez dele</text>
+  </g>
+
+  <!-- Diretor (LLM) -->
+  <g transform="translate(60 334)">
+    <rect width="260" height="112" rx="14" fill="#11161b" stroke="#232b32"/>
+    <text x="20" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="19" font-weight="700" fill="#e08fe0">Diretor (LLM)</text>
+    <text x="20" y="60" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">decide quem fala, o beat,</text>
+    <text x="20" y="78" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">e aplica o humor</text>
+  </g>
+
+  <!-- Session + SQLite -->
+  <g transform="translate(880 334)">
+    <rect width="260" height="112" rx="14" fill="#11161b" stroke="#232b32"/>
+    <text x="20" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="19" font-weight="700" fill="#eef3f7">Session + SQLite</text>
+    <text x="20" y="60" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">numera posts, persiste tudo,</text>
+    <text x="20" y="78" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12.5" fill="#7c8a97">encerra por limite/silêncio</text>
+  </g>
+</svg>

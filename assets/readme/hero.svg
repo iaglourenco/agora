@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="360" viewBox="0 0 1200 360"
+     role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Ágora</title>
+  <desc id="hero-desc">Discussão multiagente 100% local: agentes de IA via ollama debatem qualquer assunto num grupo de zap, com humor próprio.</desc>
+
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1200" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0b0f13"/>
+      <stop offset="1" stop-color="#090c0f"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="360" rx="22" fill="url(#bg-grad)"/>
+  <rect x="0.5" y="0.5" width="1199" height="359" rx="21.5" fill="none" stroke="#1b2229" stroke-width="1"/>
+
+  <!-- eyebrow -->
+  <g transform="translate(64 52)">
+    <rect x="0" y="-13" width="8" height="8" rx="2" fill="#4fd1e0"/>
+    <text x="18" y="-6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+          font-size="13" letter-spacing="1.6" fill="#4fd1e0">MULTIAGENTE</text>
+    <text x="164" y="-6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+          font-size="13" letter-spacing="1.6" fill="#5b6773">·</text>
+    <text x="178" y="-6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+          font-size="13" letter-spacing="1.6" fill="#7c8a97">EVENT-DRIVEN</text>
+    <text x="330" y="-6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+          font-size="13" letter-spacing="1.6" fill="#5b6773">·</text>
+    <text x="344" y="-6" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+          font-size="13" letter-spacing="1.6" fill="#7c8a97">100% LOCAL</text>
+  </g>
+
+  <!-- title -->
+  <text x="64" y="140" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+        font-size="80" font-weight="700" fill="#eef3f7">Ágora</text>
+
+  <!-- subtitle -->
+  <text x="66" y="180" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+        font-size="20" fill="#b6c0c9">N agentes de IA (ollama) debatem qualquer assunto —</text>
+  <text x="66" y="208" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+        font-size="20" fill="#b6c0c9">evento a evento, no tom de um grupo de zap.</text>
+
+  <!-- metadata -->
+  <text x="66" y="264" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+        font-size="14" fill="#5b6773">Python 3.11+  ·  Textual TUI  ·  SQLite  ·  sem nuvem, sem chave de API</text>
+
+  <!-- divider -->
+  <line x1="700" y1="40" x2="700" y2="320" stroke="#1b2229" stroke-width="1"/>
+
+  <!-- right: real mood card, same widget the TUI renders live -->
+  <g transform="translate(740 56)">
+    <rect x="0" y="0" width="396" height="248" rx="16" fill="#11161b" stroke="#232b32"/>
+    <text x="20" y="30" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+          font-size="13" letter-spacing="0.5" fill="#7c8a97">HUMOR DO GRUPO (AO VIVO)</text>
+
+    <text x="20" y="64" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+          font-size="21" font-weight="700" fill="#e7edf2">😄 Larissa</text>
+
+    <!-- 4 mood bars: paciência / confiança / irritação / interesse -->
+    <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">
+      <text x="20" y="96" fill="#7c8a97">paciência</text>
+      <rect x="140" y="86" width="180" height="10" rx="5" fill="#1c232a"/>
+      <rect x="140" y="86" width="155" height="10" rx="5" fill="#4ad991"/>
+      <text x="330" y="96" fill="#7c8a97">86</text>
+
+      <text x="20" y="122" fill="#7c8a97">confiança</text>
+      <rect x="140" y="112" width="180" height="10" rx="5" fill="#1c232a"/>
+      <rect x="140" y="112" width="140" height="10" rx="5" fill="#4ad991"/>
+      <text x="330" y="122" fill="#7c8a97">78</text>
+
+      <text x="20" y="148" fill="#7c8a97">irritação</text>
+      <rect x="140" y="138" width="180" height="10" rx="5" fill="#1c232a"/>
+      <rect x="140" y="138" width="40" height="10" rx="5" fill="#4ad991"/>
+      <text x="330" y="148" fill="#7c8a97">22</text>
+
+      <text x="20" y="174" fill="#7c8a97">interesse</text>
+      <rect x="140" y="164" width="180" height="10" rx="5" fill="#1c232a"/>
+      <rect x="140" y="164" width="130" height="10" rx="5" fill="#4ad991"/>
+      <text x="330" y="174" fill="#7c8a97">72</text>
+    </g>
+
+    <line x1="20" y1="196" x2="376" y2="196" stroke="#1c232a"/>
+    <text x="20" y="222" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+      <tspan fill="#7c8a97">Tensão do grupo: </tspan><tspan fill="#4ad991" font-weight="700">calmo</tspan>
+    </text>
+  </g>
+</svg>
