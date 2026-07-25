@@ -7,12 +7,6 @@ class ConfigError(ValueError):
 
 
 @dataclass
-class VoiceConfig:
-    engine: str
-    model: str | None
-
-
-@dataclass
 class TriageConfig:
     mentions: bool             # responde direto quando o humano menciona pelo nome
     director_eligible: bool    # participa do pool que o Diretor pode escolher
@@ -29,7 +23,6 @@ class AgentConfig:
     name: str
     model: str
     persona: str
-    voice: VoiceConfig
     triage: TriageConfig
     debate_style: DebateStyle = field(default_factory=DebateStyle)
 
@@ -48,6 +41,7 @@ class Limits:
     max_agent_streak: int = 6      # posts seguidos de agentes até esperarem o humano
     turn_delay_seconds: float = 1.0    # pausa entre falas (ritmo de conversa)
     turn_jitter_seconds: float = 0.6   # atraso aleatório: varia quem fala primeiro
+    autonomous_interval_seconds: float = 8.0  # silêncio (sem post) por esse tempo -> Director escolhe alguém sozinho
 
 
 @dataclass
@@ -65,7 +59,6 @@ class DirectorConfig:
 
 @dataclass
 class DiscussionConfig:
-    topic: str
     human: HumanConfig
     limits: Limits
     agents: list[AgentConfig]
@@ -93,9 +86,6 @@ def load_config(path: str) -> DiscussionConfig:
     if not isinstance(raw, dict):
         raise ConfigError("YAML raiz deve ser um mapeamento")
 
-    # topic é opcional: se ausente, o humano digita o assunto na hora, na TUI
-    topic = str(raw.get("topic") or "")
-
     human_raw = raw.get("human") or {}
     human = HumanConfig(
         name=_require(human_raw, "name", "human."),
@@ -110,6 +100,8 @@ def load_config(path: str) -> DiscussionConfig:
         max_agent_streak=int(lim_raw.get("max_agent_streak", 6)),
         turn_delay_seconds=float(lim_raw.get("turn_delay_seconds", 1.0)),
         turn_jitter_seconds=float(lim_raw.get("turn_jitter_seconds", 0.6)),
+        autonomous_interval_seconds=float(
+            lim_raw.get("autonomous_interval_seconds", 8.0)),
     )
 
     rules = _str_list(raw, "rules")
@@ -136,7 +128,6 @@ def load_config(path: str) -> DiscussionConfig:
     agents: list[AgentConfig] = []
     for i, a in enumerate(agents_raw):
         ctx = f"agents[{i}]."
-        voice_raw = a.get("voice") or {}
         triage_raw = a.get("triage") or {}
         style_raw = a.get("debate_style") or {}
         agents.append(
@@ -144,10 +135,6 @@ def load_config(path: str) -> DiscussionConfig:
                 name=_require(a, "name", ctx),
                 model=_require(a, "model", ctx),
                 persona=_require(a, "persona", ctx),
-                voice=VoiceConfig(
-                    engine=voice_raw.get("engine", "piper"),
-                    model=voice_raw.get("model"),
-                ),
                 triage=TriageConfig(
                     mentions=bool(triage_raw.get("mentions", True)),
                     director_eligible=bool(
@@ -161,6 +148,6 @@ def load_config(path: str) -> DiscussionConfig:
             )
         )
 
-    return DiscussionConfig(topic=topic, human=human, limits=limits,
+    return DiscussionConfig(human=human, limits=limits,
                             agents=agents, rules=rules, social=social,
                             director=director)
